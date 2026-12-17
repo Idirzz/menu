@@ -1,0 +1,29 @@
+name: Agent 2 - Convertir les .usdz en .glb
+on:
+  repository_dispatch:
+    types: [convertir]
+permissions:
+  contents: write
+jobs:
+  convertir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Installer Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libx11-6 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libice6 libgl1 libegl1
+          pip install --quiet bpy==5.3.1 numpy
+      - name: Convertir
+        run: python .github/scripts/convertir.py
+      - name: Prévenir l'orchestrateur Make
+        if: always()
+        env:
+          MAKE_WEBHOOK: ${{ secrets.MAKE_WEBHOOK }}
+          MAKE_CLE: ${{ secrets.MAKE_CLE }}
+          STATUT: ${{ job.status }}
+        run: python .github/scripts/prevenir.py converti
