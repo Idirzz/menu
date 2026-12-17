@@ -33,7 +33,7 @@
   .plat:active { transform: scale(.98); }
   .plat:disabled { opacity: .5; cursor: default; }
   .vide { opacity: .7; }
-  model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+  model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; z-index: -1; }
   model-viewer.actif { opacity: 1; pointer-events: auto; z-index: 1; }
   html, body { height: 100%; overflow: hidden; }
   body { display: flex; flex-direction: column; height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
@@ -48,31 +48,156 @@
   section { flex: 0 0 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-align: start; scroll-snap-stop: always; padding: 16px 2px 24px; }
   section .plat + .plat { margin-top: 12px; }
   .vide { text-align: center; padding-top: 24px; }
+  #langues { position: relative; align-self: flex-end; margin-top: 8px; }
+  #langues button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; background: none; border: 0; color: inherit; cursor: pointer; font: 600 .95rem Figtree, system-ui, sans-serif; }
+  #langues img { width: 24px; height: 18px; border-radius: 3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--texte) 20%, transparent); }
+  #langues #langue-active { border: 1px solid color-mix(in srgb, var(--texte) 25%, transparent); border-radius: 22px; }
+  #langue-active::after { content: ""; width: 7px; height: 7px; margin: -4px 2px 0; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #langue-active[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(225deg); }
+  #langue-liste { position: absolute; z-index: 1; top: calc(100% + 6px); right: 0; min-width: 100%; max-height: 60dvh; overflow-y: auto; padding: 4px; background: var(--fond); border: 1px solid color-mix(in srgb, var(--texte) 25%, transparent); border-radius: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .2); }
+  #langue-liste button { width: 100%; padding: 0 12px; border-radius: 10px; white-space: nowrap; }
+  #langue-liste button[aria-current="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  #langues + header { padding-top: 4px; }
 </style>
 </head>
 <body>
+  <div id="langues">
+    <button id="langue-active" aria-expanded="false" aria-controls="langue-liste"></button>
+    <div id="langue-liste" hidden></div>
+  </div>
+  <!-- Les textes viennent du bloc LANGUES plus bas : data-texte = contenu, data-label = nom lu par les lecteurs d'écran -->
   <header>
-    <h1>Nom du restaurant</h1>
-    <small>Version 0.4</small>
+    <h1 data-texte="restaurant"></h1>
+    <small>Version 0.5</small>
   </header>
-  <p id="info" role="status">Chargement…</p>
+  <p id="info" role="status" data-texte="chargement"></p>
 
-  <nav aria-label="Catégories">
-    <button aria-current="false">Entrées</button>
-    <button aria-current="true">Plats</button>
-    <button aria-current="false">Desserts</button>
+  <nav data-label="categories">
+    <button aria-current="false" data-texte="entrees"></button>
+    <button aria-current="true" data-texte="plats"></button>
+    <button aria-current="false" data-texte="desserts"></button>
     <span id="trait"></span>
   </nav>
   <main class="carrousel">
-    <section aria-label="Entrées"><p class="vide">Bientôt disponible</p></section>
-    <section aria-label="Plats">
-      <button class="plat" disabled><span>Mon plat</span></button>
+    <section data-label="entrees"><p class="vide" data-texte="bientot"></p></section>
+    <section data-label="plats">
+      <button class="plat" disabled><span data-texte="monPlat"></span></button>
     </section>
-    <section aria-label="Desserts"><p class="vide">Bientôt disponible</p></section>
+    <section data-label="desserts"><p class="vide" data-texte="bientot"></p></section>
   </main>
 
   <model-viewer src="plat.glb" alt="" loading="eager" aria-hidden="true"
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
+
+  <script>
+    // Ajouter une langue : copier un bloc, changer le code (es, de, it…), le nom, le drapeau et traduire les textes.
+    // Elle apparaît toute seule dans le menu. Un texte oublié s'affiche en français.
+    // drapeau = adresse d'une image : un fichier du repo ('drapeaux/es.svg') ou
+    // 'https://cdn.jsdelivr.net/npm/flag-icons@7.9.0/flags/4x3/es.svg' (codes sur https://flagicons.lipis.dev).
+    // Pas d'emoji. Ceux ci-dessous sont intégrés à la page : ils s'affichent sans téléchargement.
+    const LANGUES = {
+      fr: {
+        nom: 'Français',
+        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23002654%22 d=%22M0 0h213.3v480H0z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M213.3 0h213.4v480H213.3z%22/%3E%3Cpath fill=%22%23ce1126%22 d=%22M426.7 0H640v480H426.7z%22/%3E%3C/svg%3E',
+        choisir: 'Changer de langue',
+        titre: 'La carte en réalité augmentée',
+        restaurant: 'Nom du restaurant',
+        categories: 'Catégories',
+        entrees: 'Entrées',
+        plats: 'Plats',
+        desserts: 'Desserts',
+        bientot: 'Bientôt disponible',
+        monPlat: 'Mon plat',
+        chargement: 'Chargement…',
+        aide: 'Touchez un plat pour le voir apparaître sur votre table, à travers la caméra de votre téléphone.',
+        indisponible: 'La réalité augmentée n’est pas disponible sur cet appareil.',
+        erreurPlat: 'Impossible de charger le plat. Vérifiez le fichier plat.glb.',
+        echecAR: 'La réalité augmentée n’a pas pu démarrer.',
+      },
+      en: {
+        nom: 'English',
+        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23012169%22 d=%22M0 0h640v480H0z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M0 0h80l560 420v60h-80L0 60Zm560 0h80v60L80 480H0v-60Z%22/%3E%3Cpath fill=%22%23c8102e%22 d=%22M373.3 240 640 440v40L320 240ZM320 280 53.3 480H0l320-240ZM0 0l320 240h-53.3L0 40Zm586.7 0H640L320 240v-40Z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M240 0v480h160V0zM0 160v160h640V160z%22/%3E%3Cpath fill=%22%23c8102e%22 d=%22M272 0v480h96V0zM0 192v96h640v-96z%22/%3E%3C/svg%3E',
+        choisir: 'Change language',
+        titre: 'The menu in augmented reality',
+        restaurant: 'Restaurant name',
+        categories: 'Categories',
+        entrees: 'Starters',
+        plats: 'Mains',
+        desserts: 'Desserts',
+        bientot: 'Coming soon',
+        monPlat: 'My dish',
+        chargement: 'Loading…',
+        aide: 'Tap a dish to see it appear on your table, through your phone’s camera.',
+        indisponible: 'Augmented reality is not available on this device.',
+        erreurPlat: 'The dish could not be loaded. Check the plat.glb file.',
+        echecAR: 'Augmented reality could not start.',
+      },
+    };
+
+    const langueActive = document.querySelector('#langue-active');
+    const langueListe = document.querySelector('#langue-liste');
+    let langue;
+
+    const texte = (cle) => LANGUES[langue][cle] ?? LANGUES.fr[cle];
+
+    // Change le texte d'un élément ; il suivra ensuite la langue choisie.
+    function ecrire(element, cle) {
+      element.dataset.texte = cle;
+      element.textContent = texte(cle);
+    }
+
+    function contenuLangue({ nom, drapeau }) {
+      const image = new Image(24, 18);
+      image.alt = '';
+      image.src = drapeau;
+      return [image, nom];
+    }
+
+    function changerLangue(code) {
+      langue = code;
+      document.documentElement.lang = code;
+      document.title = texte('titre');
+      document.querySelectorAll('[data-texte]').forEach((e) => ecrire(e, e.dataset.texte));
+      document.querySelectorAll('[data-label]').forEach((e) => e.setAttribute('aria-label', texte(e.dataset.label)));
+      langueActive.replaceChildren(...contenuLangue(LANGUES[code]));
+      langueActive.setAttribute('aria-label', `${LANGUES[code].nom} – ${texte('choisir')}`);
+      [...langueListe.children].forEach((b) => b.setAttribute('aria-current', b.lang === code));
+    }
+
+    function ouvrirListe(ouverte) {
+      langueListe.hidden = !ouverte;
+      langueActive.setAttribute('aria-expanded', ouverte);
+    }
+
+    for (const [code, infos] of Object.entries(LANGUES)) {
+      const choix = document.createElement('button');
+      choix.lang = code;
+      choix.append(...contenuLangue(infos));
+      choix.addEventListener('click', () => {
+        changerLangue(code);
+        try { localStorage.setItem('langue', code); } catch {}
+        ouvrirListe(false);
+        langueActive.focus();
+      });
+      langueListe.append(choix);
+    }
+
+    langueActive.addEventListener('click', () => ouvrirListe(langueListe.hidden));
+    // pointerdown et non click : Safari iOS n'envoie pas de click quand on touche une zone non cliquable.
+    document.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('#langues')) ouvrirListe(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || langueListe.hidden) return;
+      ouvrirListe(false);
+      langueActive.focus();
+    });
+
+    // Dernier choix du client, sinon la langue de son téléphone, sinon français.
+    let memoire;
+    try { memoire = localStorage.getItem('langue'); } catch {}
+    changerLangue([memoire, ...navigator.languages.map((l) => l.split('-')[0])].find((l) => LANGUES[l]) ?? 'fr');
+  </script>
 
   <script type="module">
     const viewer = document.querySelector('model-viewer');
@@ -100,11 +225,7 @@
       setTimeout(() => {
         bouton.disabled = !viewer.canActivateAR;
         info.classList.toggle('aide', viewer.canActivateAR);
-        if (viewer.canActivateAR) {
-          info.textContent = 'Touchez un plat pour le voir apparaître sur votre table, à travers la caméra de votre téléphone.';
-        } else {
-          info.textContent = 'La réalité augmentée n’est pas disponible sur cet appareil.';
-        }
+        ecrire(info, viewer.canActivateAR ? 'aide' : 'indisponible');
       }, 500);
     }
     if (viewer.loaded) verifier();
@@ -112,12 +233,12 @@
 
     viewer.addEventListener('error', () => {
       info.classList.remove('aide');
-      info.textContent = 'Impossible de charger le plat. Vérifiez le fichier plat.glb.';
+      ecrire(info, 'erreurPlat');
     });
     viewer.addEventListener('ar-status', (e) => {
       const statut = e.detail.status;
       viewer.classList.toggle('actif', statut !== 'not-presenting' && statut !== 'failed');
-      if (statut === 'failed') info.textContent = 'La réalité augmentée n’a pas pu démarrer.';
+      if (statut === 'failed') ecrire(info, 'echecAR');
     });
     bouton.addEventListener('click', () => viewer.activateAR());
   </script>
