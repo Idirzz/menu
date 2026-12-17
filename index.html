@@ -22,7 +22,6 @@
   small { display: block; font-size: .75rem; opacity: .7; }
   #info { text-align: center; padding: 12px 0; }
   #info.aide { margin-top: 8px; padding: 14px 16px; border-radius: 14px; background: var(--accent); color: var(--sur-accent); font-weight: 600; }
-  #info.aide svg { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
   h2 { font: 600 1.3rem Fraunces, Georgia, serif; margin: 28px 0 10px; border-bottom: 2px solid var(--accent); }
   .plat {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -31,7 +30,6 @@
     border: 2px solid var(--accent); border-radius: 14px;
     font: 600 1.05rem Figtree, system-ui, sans-serif;
   }
-  .plat svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
   .plat:active { transform: scale(.98); }
   .plat:disabled { opacity: .5; cursor: default; }
   .vide { opacity: .7; }
@@ -55,7 +53,7 @@
 <body>
   <header>
     <h1>Nom du restaurant</h1>
-    <small>Version 0.3</small>
+    <small>Version 0.4</small>
   </header>
   <p id="info" role="status">Chargement…</p>
 
@@ -68,7 +66,7 @@
   <main class="carrousel">
     <section aria-label="Entrées"><p class="vide">Bientôt disponible</p></section>
     <section aria-label="Plats">
-      <button class="plat" disabled><span>Mon plat</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></button>
+      <button class="plat" disabled><span>Mon plat</span></button>
     </section>
     <section aria-label="Desserts"><p class="vide">Bientôt disponible</p></section>
   </main>
@@ -103,7 +101,7 @@
         bouton.disabled = !viewer.canActivateAR;
         info.classList.toggle('aide', viewer.canActivateAR);
         if (viewer.canActivateAR) {
-          info.innerHTML = 'Touchez un plat marqué ' + bouton.querySelector('svg').outerHTML + ' pour le voir apparaître sur votre table, à travers la caméra de votre téléphone.';
+          info.textContent = 'Touchez un plat pour le voir apparaître sur votre table, à travers la caméra de votre téléphone.';
         } else {
           info.textContent = 'La réalité augmentée n’est pas disponible sur cet appareil.';
         }
