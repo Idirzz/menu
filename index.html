@@ -44,7 +44,7 @@
   nav { position: relative; display: flex; border-bottom: 1px solid color-mix(in srgb, var(--texte) 20%, transparent); }
   nav button { flex: 1; padding: 12px 0; background: none; border: 0; color: inherit; cursor: pointer; font: 600 1rem Figtree, system-ui, sans-serif; opacity: .55; transition: opacity .25s; }
   nav button[aria-current="true"] { opacity: 1; }
-  #trait { position: absolute; bottom: -1px; left: 0; width: calc(100% / 3); height: 3px; background: var(--accent); }
+  #trait { position: absolute; bottom: -1px; left: 0; transform: translateX(100%); width: calc(100% / 3); height: 3px; background: var(--accent); }
   .carrousel { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .carrousel::-webkit-scrollbar { display: none; }
   section { flex: 0 0 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-align: start; scroll-snap-stop: always; padding: 16px 2px 24px; }
@@ -60,9 +60,9 @@
   <p id="info" role="status">Chargement…</p>
 
   <nav aria-label="Catégories">
-    <button aria-current="true">Entrées</button>
-    <button>Plats</button>
-    <button>Desserts</button>
+    <button aria-current="false">Entrées</button>
+    <button aria-current="true">Plats</button>
+    <button aria-current="false">Desserts</button>
     <span id="trait"></span>
   </nav>
   <main class="carrousel">
@@ -93,6 +93,8 @@
       trait.style.transform = `translateX(${position * 100}%)`;
       onglets.forEach((o, i) => o.setAttribute('aria-current', i === Math.round(position)));
     });
+
+    carrousel.scrollLeft = carrousel.clientWidth;
 
     await customElements.whenDefined('model-viewer');
 
