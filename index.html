@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mon plat en 3D</title>
+<title>La carte en réalité augmentée</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600&display=swap">
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
 <style>
@@ -14,58 +14,77 @@
   body {
     background: var(--fond); color: var(--texte);
     font-family: Figtree, system-ui, sans-serif;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center;
-    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    max-width: 32rem; margin: 0 auto; line-height: 1.5;
+    padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom));
   }
-  h1 { font: 600 2rem Fraunces, Georgia, serif; }
+  header { text-align: center; padding: 32px 0 8px; }
+  h1 { font: 600 2.2rem Fraunces, Georgia, serif; }
+  small { display: block; font-size: .75rem; opacity: .7; }
+  #info { text-align: center; padding: 12px 0; }
+  #info.aide { margin-top: 8px; padding: 14px 16px; border-radius: 14px; background: var(--accent); color: var(--sur-accent); font-weight: 600; }
+  #info.aide svg { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  h2 { font: 600 1.3rem Fraunces, Georgia, serif; margin: 28px 0 10px; border-bottom: 2px solid var(--accent); }
+  .plat {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    width: 100%; padding: 18px 16px; text-align: left; cursor: pointer;
+    background: transparent; color: inherit;
+    border: 2px solid var(--accent); border-radius: 14px;
+    font: 600 1.05rem Figtree, system-ui, sans-serif;
+  }
+  .plat svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+  .plat:active { transform: scale(.98); }
+  .plat:disabled { opacity: .5; cursor: default; }
+  .vide { opacity: .7; }
   model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
   model-viewer.actif { opacity: 1; pointer-events: auto; z-index: 1; }
-  h1 small { display: block; font: 400 .75rem Figtree, system-ui, sans-serif; opacity: .7; margin-top: 4px; }
-  [hidden] { display: none; }
-  p { max-width: 32ch; line-height: 1.5; }
-  #ar {
-    background: var(--accent); color: var(--sur-accent);
-    border: 0; border-radius: 999px; padding: 16px 28px;
-    font: 600 1rem Figtree, system-ui, sans-serif;
-  }
 </style>
 </head>
 <body>
-  <h1>Mon plat<small>Version 0.1</small></h1>
-  <button id="ar" hidden>Voir le plat en réalité augmentée</button>
-  <p id="info" role="status">Chargement du plat…</p>
+  <header>
+    <h1>Nom du restaurant</h1>
+    <small>Version 0.2</small>
+  </header>
+  <p id="info" role="status">Chargement…</p>
+
+  <h2>Entrées</h2>
+  <p class="vide">Bientôt disponible</p>
+  <h2>Plats</h2>
+  <button class="plat" disabled><span>Mon plat</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></button>
+  <h2>Desserts</h2>
+  <p class="vide">Bientôt disponible</p>
 
   <model-viewer src="plat.glb" alt="" loading="eager" aria-hidden="true"
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
 
   <script type="module">
     const viewer = document.querySelector('model-viewer');
-    const bouton = document.querySelector('#ar');
+    const bouton = document.querySelector('.plat');
     const info = document.querySelector('#info');
 
     await customElements.whenDefined('model-viewer');
 
     function verifier() {
       setTimeout(() => {
-        bouton.hidden = !viewer.canActivateAR;
-        info.hidden = viewer.canActivateAR;
-        info.textContent = 'La réalité augmentée n’est pas disponible sur cet appareil.';
+        bouton.disabled = !viewer.canActivateAR;
+        info.classList.toggle('aide', viewer.canActivateAR);
+        if (viewer.canActivateAR) {
+          info.innerHTML = 'Touchez un plat marqué ' + bouton.querySelector('svg').outerHTML + ' pour le voir apparaître sur votre table, à travers la caméra de votre téléphone.';
+        } else {
+          info.textContent = 'La réalité augmentée n’est pas disponible sur cet appareil.';
+        }
       }, 500);
     }
     if (viewer.loaded) verifier();
     else viewer.addEventListener('load', verifier, { once: true });
 
     viewer.addEventListener('error', () => {
-      info.hidden = false;
+      info.classList.remove('aide');
       info.textContent = 'Impossible de charger le plat. Vérifiez le fichier plat.glb.';
     });
     viewer.addEventListener('ar-status', (e) => {
       const statut = e.detail.status;
       viewer.classList.toggle('actif', statut !== 'not-presenting' && statut !== 'failed');
-      if (statut === 'failed') {
-        info.hidden = false;
-        info.textContent = 'La réalité augmentée n’a pas pu démarrer.';
-      }
+      if (statut === 'failed') info.textContent = 'La réalité augmentée n’a pas pu démarrer.';
     });
     bouton.addEventListener('click', () => viewer.activateAR());
   </script>
