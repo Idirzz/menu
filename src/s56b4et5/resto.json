@@ -2,14 +2,14 @@
   "nom": "Le Persil Têtu",
   "carte": {
     "entrees": [
-      { "nom": { "fr": "Œufs mayonnaise", "en": "Egg mayonnaise" }, "modele": "oeufs-mayonnaise.glb", "modeleIphone": "oeufs-mayonnaise.usdz" }
+      { "nom": { "fr": "Œufs mayonnaise", "en": "Egg mayonnaise" }, "modele": "oeufs-mayonnaise.glb" }
     ],
     "plats": [
-      { "nom": { "fr": "Burger frites", "en": "Burger and fries" }, "modele": "burger-frites.glb", "modeleIphone": "burger-frites.usdz" },
-      { "nom": { "fr": "Salade César", "en": "Caesar salad" }, "modele": "salade-cesar.glb", "modeleIphone": "salade-cesar.usdz" }
+      { "nom": { "fr": "Burger frites", "en": "Burger and fries" }, "modele": "burger-frites.glb" },
+      { "nom": { "fr": "Salade César", "en": "Caesar salad" }, "modele": "salade-cesar.glb" }
     ],
     "desserts": [
-      { "nom": { "fr": "Crème brûlée", "en": "Crème brûlée" }, "modele": "creme-brulee.glb", "modeleIphone": "creme-brulee.usdz" }
+      { "nom": { "fr": "Crème brûlée", "en": "Crème brûlée" }, "modele": "creme-brulee.glb" }
     ]
   }
 }

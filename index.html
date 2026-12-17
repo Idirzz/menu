@@ -67,7 +67,7 @@
   <!-- Les textes viennent du bloc LANGUES plus bas : data-texte = contenu, data-label = nom lu par les lecteurs d'écran -->
   <header>
     <h1></h1>
-    <small>Version 0.8</small>
+    <small>Version 0.9</small>
   </header>
   <p id="info" role="status" data-texte="chargement"></p>
 
@@ -79,8 +79,7 @@
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
 
   <script>
-    // Chaque restaurant a son dossier src/[id]/ : resto.json (nom et carte) et modeles/ (fichiers 3D).
-    // Pour chaque plat : modele = fichier .glb (Android), modeleIphone = fichier .usdz (facultatif).
+    // Chaque restaurant a son dossier src/[id]/ : resto.json (nom et carte) et modeles/ (fichiers .glb).
     // La page ne lit que le dossier de l'id présent dans l'adresse : /menu/[id]
     // Dans resto.json, une catégorie vide n'est pas affichée. Une nouvelle catégorie doit avoir son nom dans LANGUES.
 
@@ -220,7 +219,6 @@
           bouton.className = 'plat';
           bouton.disabled = true;
           bouton.dataset.modele = `${dossier}modeles/${plat.modele}`;
-          if (plat.modeleIphone) bouton.dataset.modeleIphone = `${dossier}modeles/${plat.modeleIphone}`;
           const nom = document.createElement('span');
           nomsPlats.set(nom, plat.nom);
           bouton.append(nom);
@@ -273,24 +271,11 @@
     const echecs = {};
     let modeleCharge;
 
-    // Avec un .usdz seul, model-viewer n'annonce la réalité augmentée que sur iPhone et iPad.
-    viewer.iosSrc = 'test.usdz';
-    await viewer.updateComplete;
-    const iphone = viewer.canActivateAR;
-
     const bloquer = (oui) => boutons.forEach((b) => { b.disabled = oui; });
 
     // Un seul modèle en mémoire à la fois. Renvoie false si le fichier ne se charge pas.
-    async function chargerModele({ modele, modeleIphone }) {
+    async function chargerModele(modele) {
       modeleCharge = null;
-      if (iphone && modeleIphone) { // l'iPhone télécharge et affiche lui-même le .usdz
-        viewer.src = null;
-        viewer.iosSrc = modeleIphone;
-        await viewer.updateComplete;
-        modeleCharge = modele;
-        return true;
-      }
-      viewer.iosSrc = null;
       const fini = new Promise((suite) => {
         const arret = new AbortController();
         for (const type of ['load', 'error']) {
@@ -310,11 +295,11 @@
       ecrire(info, cle);
     }
 
-    async function voirPlat(plat) {
-      if (plat.modele !== modeleCharge) {
+    async function voirPlat(modele) {
+      if (modele !== modeleCharge) {
         bloquer(true);
         afficherEtat('chargement');
-        const ok = await chargerModele(plat);
+        const ok = await chargerModele(modele);
         bloquer(false);
         if (!ok) return afficherEtat('erreurPlat');
         // Le téléphone n'ouvre la caméra que juste après un toucher : si le chargement a été long, il en faut un autre.
@@ -329,12 +314,12 @@
       viewer.classList.toggle('actif', statut !== 'not-presenting' && statut !== 'failed');
       if (statut === 'failed') ecrire(info, 'echecAR');
     });
-    boutons.forEach((b) => b.addEventListener('click', () => voirPlat(b.dataset)));
+    boutons.forEach((b) => b.addEventListener('click', () => voirPlat(b.dataset.modele)));
 
     // Le premier plat affiché est chargé d'avance, les autres quand on les touche.
     if (boutons.length) {
       const visible = document.querySelectorAll('section')[Math.round(carrousel.scrollLeft / carrousel.clientWidth)];
-      const ok = await chargerModele(visible.querySelector('.plat').dataset);
+      const ok = await chargerModele(visible.querySelector('.plat').dataset.modele);
       setTimeout(() => {
         bloquer(!viewer.canActivateAR);
         afficherEtat(!viewer.canActivateAR ? 'indisponible' : ok ? 'aide' : 'erreurPlat');
