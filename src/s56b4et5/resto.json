@@ -2,13 +2,14 @@
   "nom": "Le Persil Têtu",
   "carte": {
     "entrees": [
-      { "nom": { "fr": "Soupe à l’oignon gratinée", "en": "French onion soup" }, "modele": "plat.glb" }
+      { "nom": { "fr": "Œufs mayonnaise", "en": "Egg mayonnaise" }, "modele": "oeufs-mayonnaise.glb", "modeleIphone": "oeufs-mayonnaise.usdz" }
     ],
     "plats": [
-      { "nom": { "fr": "Bœuf bourguignon", "en": "Beef bourguignon" }, "modele": "plat.glb" }
+      { "nom": { "fr": "Burger frites", "en": "Burger and fries" }, "modele": "burger-frites.glb", "modeleIphone": "burger-frites.usdz" },
+      { "nom": { "fr": "Salade César", "en": "Caesar salad" }, "modele": "salade-cesar.glb", "modeleIphone": "salade-cesar.usdz" }
     ],
     "desserts": [
-      { "nom": { "fr": "Crème brûlée", "en": "Crème brûlée" }, "modele": "plat.glb" }
+      { "nom": { "fr": "Crème brûlée", "en": "Crème brûlée" }, "modele": "creme-brulee.glb", "modeleIphone": "creme-brulee.usdz" }
     ]
   }
 }
