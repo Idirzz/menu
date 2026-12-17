@@ -32,22 +32,21 @@
   }
   .plat:active { transform: scale(.98); }
   .plat:disabled { opacity: .5; cursor: default; }
-  .vide { opacity: .7; }
   model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; z-index: -1; }
   model-viewer.actif { opacity: 1; pointer-events: auto; z-index: 1; }
   html, body { height: 100%; overflow: hidden; }
   body { display: flex; flex-direction: column; height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
   header { padding: 16px 0 0; }
   h1 { font-size: 1.8rem; }
+  nav[hidden] { display: none; }
   nav { position: relative; display: flex; border-bottom: 1px solid color-mix(in srgb, var(--texte) 20%, transparent); }
   nav button { flex: 1; padding: 12px 0; background: none; border: 0; color: inherit; cursor: pointer; font: 600 1rem Figtree, system-ui, sans-serif; opacity: .55; transition: opacity .25s; }
   nav button[aria-current="true"] { opacity: 1; }
-  #trait { position: absolute; bottom: -1px; left: 0; transform: translateX(100%); width: calc(100% / 3); height: 3px; background: var(--accent); }
+  #trait { position: absolute; bottom: -1px; left: 0; width: calc(100% / var(--onglets)); height: 3px; background: var(--accent); }
   .carrousel { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .carrousel::-webkit-scrollbar { display: none; }
   section { flex: 0 0 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-align: start; scroll-snap-stop: always; padding: 16px 2px 24px; }
   section .plat + .plat { margin-top: 12px; }
-  .vide { text-align: center; padding-top: 24px; }
   #langues { position: relative; align-self: flex-end; margin-top: 8px; }
   #langues button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; background: none; border: 0; color: inherit; cursor: pointer; font: 600 .95rem Figtree, system-ui, sans-serif; }
   #langues img { width: 24px; height: 18px; border-radius: 3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--texte) 20%, transparent); }
@@ -68,28 +67,27 @@
   <!-- Les textes viennent du bloc LANGUES plus bas : data-texte = contenu, data-label = nom lu par les lecteurs d'écran -->
   <header>
     <h1 data-texte="restaurant"></h1>
-    <small>Version 0.5</small>
+    <small>Version 0.6</small>
   </header>
   <p id="info" role="status" data-texte="chargement"></p>
 
-  <nav data-label="categories">
-    <button aria-current="false" data-texte="entrees"></button>
-    <button aria-current="true" data-texte="plats"></button>
-    <button aria-current="false" data-texte="desserts"></button>
-    <span id="trait"></span>
-  </nav>
-  <main class="carrousel">
-    <section data-label="entrees"><p class="vide" data-texte="bientot"></p></section>
-    <section data-label="plats">
-      <button class="plat" disabled><span data-texte="monPlat"></span></button>
-    </section>
-    <section data-label="desserts"><p class="vide" data-texte="bientot"></p></section>
-  </main>
+  <!-- Onglets et plats générés depuis le bloc CARTE -->
+  <nav data-label="categories"><span id="trait"></span></nav>
+  <main class="carrousel"></main>
 
   <model-viewer src="plat.glb" alt="" loading="eager" aria-hidden="true"
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
 
   <script>
+    // Les plats de chaque catégorie, dans l'ordre d'affichage. Une catégorie vide n'est pas affichée.
+    // Chaque nom (monPlat…) est une clé à traduire dans LANGUES ci-dessous.
+    // Nouvelle catégorie : ajouter une ligne ici et son nom dans LANGUES.
+    const CARTE = {
+      entrees: [],
+      plats: ['monPlat'],
+      desserts: [],
+    };
+
     // Ajouter une langue : copier un bloc, changer le code (es, de, it…), le nom, le drapeau et traduire les textes.
     // Elle apparaît toute seule dans le menu. Un texte oublié s'affiche en français.
     // drapeau = adresse d'une image : un fichier du repo ('drapeaux/es.svg') ou
@@ -106,7 +104,6 @@
         entrees: 'Entrées',
         plats: 'Plats',
         desserts: 'Desserts',
-        bientot: 'Bientôt disponible',
         monPlat: 'Mon plat',
         chargement: 'Chargement…',
         aide: 'Touchez un plat pour le voir apparaître sur votre table, à travers la caméra de votre téléphone.',
@@ -124,7 +121,6 @@
         entrees: 'Starters',
         plats: 'Mains',
         desserts: 'Desserts',
-        bientot: 'Coming soon',
         monPlat: 'My dish',
         chargement: 'Loading…',
         aide: 'Tap a dish to see it appear on your table, through your phone’s camera.',
@@ -133,6 +129,48 @@
         echecAR: 'Augmented reality could not start.',
       },
     };
+
+    const nav = document.querySelector('nav');
+    const trait = document.querySelector('#trait');
+    const carrousel = document.querySelector('.carrousel');
+    const categories = Object.keys(CARTE).filter((c) => CARTE[c].length);
+    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+    const onglets = categories.map((categorie, i) => {
+      const onglet = document.createElement('button');
+      onglet.dataset.texte = categorie;
+      onglet.addEventListener('click', () => {
+        carrousel.scrollTo({ left: i * carrousel.clientWidth, behavior: doux });
+      });
+      trait.before(onglet);
+
+      const section = document.createElement('section');
+      section.dataset.label = categorie;
+      for (const plat of CARTE[categorie]) {
+        const bouton = document.createElement('button');
+        bouton.className = 'plat';
+        bouton.disabled = true;
+        const nom = document.createElement('span');
+        nom.dataset.texte = plat;
+        bouton.append(nom);
+        section.append(bouton);
+      }
+      carrousel.append(section);
+      return onglet;
+    });
+    nav.hidden = !categories.length;
+    nav.style.setProperty('--onglets', categories.length);
+
+    function suivreCarrousel() {
+      const position = carrousel.scrollLeft / carrousel.clientWidth;
+      trait.style.transform = `translateX(${position * 100}%)`;
+      onglets.forEach((o, i) => o.setAttribute('aria-current', i === Math.round(position)));
+    }
+    carrousel.addEventListener('scroll', suivreCarrousel);
+
+    // On ouvre sur les plats, ou sur la première catégorie s'il n'y en a pas.
+    carrousel.scrollLeft = Math.max(0, categories.indexOf('plats')) * carrousel.clientWidth;
+    suivreCarrousel();
 
     const langueActive = document.querySelector('#langue-active');
     const langueListe = document.querySelector('#langue-liste');
@@ -201,29 +239,14 @@
 
   <script type="module">
     const viewer = document.querySelector('model-viewer');
-    const bouton = document.querySelector('.plat');
+    const boutons = document.querySelectorAll('.plat');
     const info = document.querySelector('#info');
-
-    const carrousel = document.querySelector('.carrousel');
-    const onglets = [...document.querySelectorAll('nav button')];
-    const trait = document.querySelector('#trait');
-    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    onglets.forEach((onglet, i) => onglet.addEventListener('click', () => {
-      carrousel.scrollTo({ left: i * carrousel.clientWidth, behavior: doux });
-    }));
-    carrousel.addEventListener('scroll', () => {
-      const position = carrousel.scrollLeft / carrousel.clientWidth;
-      trait.style.transform = `translateX(${position * 100}%)`;
-      onglets.forEach((o, i) => o.setAttribute('aria-current', i === Math.round(position)));
-    });
-
-    carrousel.scrollLeft = carrousel.clientWidth;
 
     await customElements.whenDefined('model-viewer');
 
     function verifier() {
       setTimeout(() => {
-        bouton.disabled = !viewer.canActivateAR;
+        boutons.forEach((b) => { b.disabled = !viewer.canActivateAR; });
         info.classList.toggle('aide', viewer.canActivateAR);
         ecrire(info, viewer.canActivateAR ? 'aide' : 'indisponible');
       }, 500);
@@ -240,7 +263,7 @@
       viewer.classList.toggle('actif', statut !== 'not-presenting' && statut !== 'failed');
       if (statut === 'failed') ecrire(info, 'echecAR');
     });
-    bouton.addEventListener('click', () => viewer.activateAR());
+    boutons.forEach((b) => b.addEventListener('click', () => viewer.activateAR()));
   </script>
 </body>
 </html>
