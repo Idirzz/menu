@@ -1,0 +1,27 @@
+name: Agent 4 - Publier le restaurant
+on:
+  repository_dispatch:
+    types: [publier]
+permissions:
+  contents: write
+  pages: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Créer le dossier du restaurant
+        run: python3 .github/scripts/publier.py
+      # Un commit fait par GitHub Actions ne met pas le site à jour tout seul : on le demande.
+      - name: Mettre le site à jour
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Prévenir l'orchestrateur Make
+        if: always()
+        env:
+          MAKE_WEBHOOK: ${{ secrets.MAKE_WEBHOOK }}
+          MAKE_CLE: ${{ secrets.MAKE_CLE }}
+          STATUT: ${{ job.status }}
+        run: python3 .github/scripts/prevenir.py publie

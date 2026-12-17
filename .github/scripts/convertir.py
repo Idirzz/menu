@@ -1,0 +1,109 @@
+"""Agent 2 : télécharge les .usdz, les convertit en .glb et les dépose sur la branche import/<job>.
+Les .usdz ne quittent jamais le dossier temporaire : ils disparaissent avec la machine."""
+import json
+import os
+import struct
+import tempfile
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+from commun import Probleme, git, lancer, lire_demande, verifier_slug
+
+PROTOCOLE = "https://"
+TAILLE_MAX = 95 * 1024 * 1024  # GitHub refuse les fichiers de plus de 100 Mo
+
+
+def telecharger(url, fichier):
+    if not url.startswith(PROTOCOLE):
+        raise Probleme(f"Adresse de téléchargement invalide pour {fichier.name}.")
+    url = urllib.parse.quote(url, safe="%/:?&=#+,;~!$'()*@[]")  # accents et espaces éventuels
+    requete = urllib.request.Request(url, headers={"User-Agent": "import-menu"})
+    try:
+        with urllib.request.urlopen(requete, timeout=120) as reponse:
+            contenu = reponse.read(TAILLE_MAX + 1)
+    except OSError as erreur:
+        raise Probleme(f"Téléchargement impossible : {fichier.name} ({erreur}).")
+    if len(contenu) > TAILLE_MAX:
+        raise Probleme(f"{fichier.name} dépasse 95 Mo.")
+    if contenu[:4] != b"PK\x03\x04":  # un .usdz est une archive zip
+        raise Probleme(f"{fichier.name} n'est pas un vrai fichier .usdz.")
+    fichier.write_bytes(contenu)
+
+
+def dimensions_cm():
+    """Largeur, hauteur et profondeur du plat, pour repérer une erreur d'échelle."""
+    points = [o.matrix_world @ Vector(c) for o in bpy.data.objects if o.type == "MESH" for c in o.bound_box]
+    if not points:
+        return None
+    x, y, z = (round((max(p[i] for p in points) - min(p[i] for p in points)) * 100, 1) for i in range(3))
+    return x, z, y
+
+
+def retablir_occlusion(glb):
+    """Blender oublie la carte d'occlusion. Dans une texture « ORM », elle est dans le même
+    fichier que la rugosité et le métal : il suffit de la déclarer dans l'en-tête du .glb."""
+    contenu = glb.read_bytes()
+    taille = struct.unpack("<I", contenu[12:16])[0]
+    entete = json.loads(contenu[20:20 + taille])
+    for matiere in entete.get("materials", []):
+        texture = matiere.get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture")
+        if not texture or "occlusionTexture" in matiere:
+            continue
+        image = entete["images"][entete["textures"][texture["index"]]["source"]]
+        if "orm" in image.get("name", "").lower():
+            matiere["occlusionTexture"] = dict(texture)
+    nouveau = json.dumps(entete, ensure_ascii=False, separators=(",", ":")).encode()
+    nouveau += b" " * (-len(nouveau) % 4)
+    reste = contenu[20 + taille:]
+    glb.write_bytes(b"glTF" + struct.pack("<II", 2, 20 + len(nouveau) + len(reste))
+                    + struct.pack("<I", len(nouveau)) + b"JSON" + nouveau + reste)
+
+
+def convertir(usdz, glb):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    try:
+        bpy.ops.wm.usd_import(filepath=str(usdz), import_textures_mode="IMPORT_PACK")
+        taille = dimensions_cm()
+        if taille is None:
+            raise Probleme(f"{usdz.name} ne contient aucun objet 3D.")
+        bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True)
+    except RuntimeError as erreur:
+        raise Probleme(f"Conversion impossible : {usdz.name} ({erreur}).")
+    retablir_occlusion(glb)
+    if glb.stat().st_size > TAILLE_MAX:
+        raise Probleme(f"{glb.name} dépasse 95 Mo après conversion.")
+    return taille
+
+
+def main():
+    demande = lire_demande()
+    if not demande.get("fichiers"):
+        raise Probleme("Aucun fichier à convertir.")
+    with tempfile.TemporaryDirectory() as temporaire:
+        entree, sortie = Path(temporaire, "usdz"), Path(temporaire, "glb")
+        entree.mkdir()
+        (sortie / "modeles").mkdir(parents=True)
+        resume = []
+        for fichier in demande["fichiers"]:
+            slug = verifier_slug(fichier["slug"])
+            usdz, glb = entree / f"{slug}.usdz", sortie / "modeles" / f"{slug}.glb"
+            telecharger(fichier["url"], usdz)
+            largeur, hauteur, profondeur = convertir(usdz, glb)
+            usdz.unlink()
+            resume.append(f"{glb.name} : {largeur} x {hauteur} x {profondeur} cm, "
+                          f"{glb.stat().st_size / 1e6:.1f} Mo")
+
+        # Branche indépendante qui ne contient que les .glb : main n'est pas touché.
+        index = {**os.environ, "GIT_INDEX_FILE": str(Path(temporaire, "index"))}
+        git(f"--work-tree={sortie}", "add", "-A", env=index)
+        commit = git("commit-tree", git("write-tree", env=index), "-m", f"Modèles de l'import {demande['job']}")
+        git("push", "--force", "origin", f"{commit}:refs/heads/import/{demande['job']}")
+    return {"resume": "\n".join(resume)}
+
+
+if __name__ == "__main__":
+    lancer(main)
