@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon plat en 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600&display=swap">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<style>
+  :root { color-scheme: light dark; --fond:#e9eef0; --texte:#14303a; --accent:#c8344a; --sur-accent:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --fond:#10242b; --texte:#e9eef0; } }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--fond); color: var(--texte);
+    font-family: Figtree, system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  }
+  h1 { font: 600 2rem Fraunces, Georgia, serif; }
+  model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+  [hidden] { display: none; }
+  p { max-width: 32ch; line-height: 1.5; }
+  #ar {
+    background: var(--accent); color: var(--sur-accent);
+    border: 0; border-radius: 999px; padding: 16px 28px;
+    font: 600 1rem Figtree, system-ui, sans-serif;
+  }
+</style>
+</head>
+<body>
+  <h1>Mon plat</h1>
+  <button id="ar" hidden>Voir le plat en réalité augmentée</button>
+  <p id="info" role="status">Chargement du plat…</p>
+
+  <model-viewer src="plat.glb" alt="" loading="eager" aria-hidden="true"
+    ar ar-modes="scene-viewer quick-look" ar-scale="auto"></model-viewer>
+
+  <script type="module">
+    const viewer = document.querySelector('model-viewer');
+    const bouton = document.querySelector('#ar');
+    const info = document.querySelector('#info');
+
+    await customElements.whenDefined('model-viewer');
+
+    function verifier() {
+      setTimeout(() => {
+        bouton.hidden = !viewer.canActivateAR;
+        info.hidden = viewer.canActivateAR;
+        info.textContent = 'La réalité augmentée n’est pas disponible sur cet appareil.';
+      }, 500);
+    }
+    if (viewer.loaded) verifier();
+    else viewer.addEventListener('load', verifier, { once: true });
+
+    viewer.addEventListener('error', () => {
+      info.hidden = false;
+      info.textContent = 'Impossible de charger le plat. Vérifiez le fichier plat.glb.';
+    });
+    bouton.addEventListener('click', () => viewer.activateAR());
+  </script>
+</body>
+</html>
