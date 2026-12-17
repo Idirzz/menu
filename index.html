@@ -66,27 +66,22 @@
   </div>
   <!-- Les textes viennent du bloc LANGUES plus bas : data-texte = contenu, data-label = nom lu par les lecteurs d'écran -->
   <header>
-    <h1 data-texte="restaurant"></h1>
-    <small>Version 0.6</small>
+    <h1></h1>
+    <small>Version 0.7</small>
   </header>
   <p id="info" role="status" data-texte="chargement"></p>
 
-  <!-- Onglets et plats générés depuis le bloc CARTE -->
-  <nav data-label="categories"><span id="trait"></span></nav>
+  <!-- Onglets et plats générés depuis src/[id]/resto.json -->
+  <nav data-label="categories" hidden><span id="trait"></span></nav>
   <main class="carrousel"></main>
 
-  <model-viewer src="plat.glb" alt="" loading="eager" aria-hidden="true"
+  <model-viewer alt="" loading="eager" aria-hidden="true"
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
 
   <script>
-    // Les plats de chaque catégorie, dans l'ordre d'affichage. Une catégorie vide n'est pas affichée.
-    // Chaque nom (monPlat…) est une clé à traduire dans LANGUES ci-dessous.
-    // Nouvelle catégorie : ajouter une ligne ici et son nom dans LANGUES.
-    const CARTE = {
-      entrees: [],
-      plats: ['monPlat'],
-      desserts: [],
-    };
+    // Chaque restaurant a son dossier src/[id]/ : resto.json (nom et carte) et modeles/ (fichiers .glb).
+    // La page ne lit que le dossier de l'id présent dans l'adresse : /menu/[id]
+    // Dans resto.json, une catégorie vide n'est pas affichée. Une nouvelle catégorie doit avoir son nom dans LANGUES.
 
     // Ajouter une langue : copier un bloc, changer le code (es, de, it…), le nom, le drapeau et traduire les textes.
     // Elle apparaît toute seule dans le menu. Un texte oublié s'affiche en français.
@@ -99,16 +94,18 @@
         drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23002654%22 d=%22M0 0h213.3v480H0z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M213.3 0h213.4v480H213.3z%22/%3E%3Cpath fill=%22%23ce1126%22 d=%22M426.7 0H640v480H426.7z%22/%3E%3C/svg%3E',
         choisir: 'Changer de langue',
         titre: 'La carte en réalité augmentée',
-        restaurant: 'Nom du restaurant',
         categories: 'Catégories',
         entrees: 'Entrées',
         plats: 'Plats',
         desserts: 'Desserts',
-        monPlat: 'Mon plat',
         chargement: 'Chargement…',
         aide: 'Touchez un plat pour le voir apparaître sur votre table, à travers la caméra de votre téléphone.',
         indisponible: 'La réalité augmentée n’est pas disponible sur cet appareil.',
-        erreurPlat: 'Impossible de charger le plat. Vérifiez le fichier plat.glb.',
+        pret: 'Le plat est prêt. Touchez-le à nouveau pour le voir.',
+        introuvable: 'Restaurant introuvable.',
+        erreurCarte: 'Impossible de charger la carte.',
+        carteVide: 'Aucun plat pour le moment.',
+        erreurPlat: 'Impossible de charger le plat.',
         echecAR: 'La réalité augmentée n’a pas pu démarrer.',
       },
       en: {
@@ -116,64 +113,25 @@
         drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23012169%22 d=%22M0 0h640v480H0z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M0 0h80l560 420v60h-80L0 60Zm560 0h80v60L80 480H0v-60Z%22/%3E%3Cpath fill=%22%23c8102e%22 d=%22M373.3 240 640 440v40L320 240ZM320 280 53.3 480H0l320-240ZM0 0l320 240h-53.3L0 40Zm586.7 0H640L320 240v-40Z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M240 0v480h160V0zM0 160v160h640V160z%22/%3E%3Cpath fill=%22%23c8102e%22 d=%22M272 0v480h96V0zM0 192v96h640v-96z%22/%3E%3C/svg%3E',
         choisir: 'Change language',
         titre: 'The menu in augmented reality',
-        restaurant: 'Restaurant name',
         categories: 'Categories',
         entrees: 'Starters',
         plats: 'Mains',
         desserts: 'Desserts',
-        monPlat: 'My dish',
         chargement: 'Loading…',
         aide: 'Tap a dish to see it appear on your table, through your phone’s camera.',
         indisponible: 'Augmented reality is not available on this device.',
-        erreurPlat: 'The dish could not be loaded. Check the plat.glb file.',
+        pret: 'The dish is ready. Tap it again to see it.',
+        introuvable: 'Restaurant not found.',
+        erreurCarte: 'The menu could not be loaded.',
+        carteVide: 'No dishes yet.',
+        erreurPlat: 'The dish could not be loaded.',
         echecAR: 'Augmented reality could not start.',
       },
     };
 
-    const nav = document.querySelector('nav');
-    const trait = document.querySelector('#trait');
-    const carrousel = document.querySelector('.carrousel');
-    const categories = Object.keys(CARTE).filter((c) => CARTE[c].length);
-    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-
-    const onglets = categories.map((categorie, i) => {
-      const onglet = document.createElement('button');
-      onglet.dataset.texte = categorie;
-      onglet.addEventListener('click', () => {
-        carrousel.scrollTo({ left: i * carrousel.clientWidth, behavior: doux });
-      });
-      trait.before(onglet);
-
-      const section = document.createElement('section');
-      section.dataset.label = categorie;
-      for (const plat of CARTE[categorie]) {
-        const bouton = document.createElement('button');
-        bouton.className = 'plat';
-        bouton.disabled = true;
-        const nom = document.createElement('span');
-        nom.dataset.texte = plat;
-        bouton.append(nom);
-        section.append(bouton);
-      }
-      carrousel.append(section);
-      return onglet;
-    });
-    nav.hidden = !categories.length;
-    nav.style.setProperty('--onglets', categories.length);
-
-    function suivreCarrousel() {
-      const position = carrousel.scrollLeft / carrousel.clientWidth;
-      trait.style.transform = `translateX(${position * 100}%)`;
-      onglets.forEach((o, i) => o.setAttribute('aria-current', i === Math.round(position)));
-    }
-    carrousel.addEventListener('scroll', suivreCarrousel);
-
-    // On ouvre sur les plats, ou sur la première catégorie s'il n'y en a pas.
-    carrousel.scrollLeft = Math.max(0, categories.indexOf('plats')) * carrousel.clientWidth;
-    suivreCarrousel();
-
     const langueActive = document.querySelector('#langue-active');
     const langueListe = document.querySelector('#langue-liste');
+    const nomsPlats = new Map();
     let langue;
 
     const texte = (cle) => LANGUES[langue][cle] ?? LANGUES.fr[cle];
@@ -196,6 +154,7 @@
       document.documentElement.lang = code;
       document.title = texte('titre');
       document.querySelectorAll('[data-texte]').forEach((e) => ecrire(e, e.dataset.texte));
+      nomsPlats.forEach((nom, e) => { e.textContent = nom[code] ?? nom.fr; });
       document.querySelectorAll('[data-label]').forEach((e) => e.setAttribute('aria-label', texte(e.dataset.label)));
       langueActive.replaceChildren(...contenuLangue(LANGUES[code]));
       langueActive.setAttribute('aria-label', `${LANGUES[code].nom} – ${texte('choisir')}`);
@@ -235,35 +194,137 @@
     let memoire;
     try { memoire = localStorage.getItem('langue'); } catch {}
     changerLangue([memoire, ...navigator.languages.map((l) => l.split('-')[0])].find((l) => LANGUES[l]) ?? 'fr');
+
+    const info = document.querySelector('#info');
+    const nav = document.querySelector('nav');
+    const trait = document.querySelector('#trait');
+    const carrousel = document.querySelector('.carrousel');
+    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+    function afficherCarte(carte, dossier) {
+      const categories = Object.keys(carte).filter((c) => carte[c].length);
+
+      const onglets = categories.map((categorie, i) => {
+        const onglet = document.createElement('button');
+        onglet.dataset.texte = categorie;
+        onglet.addEventListener('click', () => {
+          carrousel.scrollTo({ left: i * carrousel.clientWidth, behavior: doux });
+        });
+        trait.before(onglet);
+
+        const section = document.createElement('section');
+        section.dataset.label = categorie;
+        for (const plat of carte[categorie]) {
+          const bouton = document.createElement('button');
+          bouton.className = 'plat';
+          bouton.disabled = true;
+          bouton.dataset.modele = `${dossier}modeles/${plat.modele}`;
+          const nom = document.createElement('span');
+          nomsPlats.set(nom, plat.nom);
+          bouton.append(nom);
+          section.append(bouton);
+        }
+        carrousel.append(section);
+        return onglet;
+      });
+      nav.hidden = !categories.length;
+      nav.style.setProperty('--onglets', categories.length);
+      changerLangue(langue);
+
+      function suivreCarrousel() {
+        const position = carrousel.scrollLeft / carrousel.clientWidth;
+        trait.style.transform = `translateX(${position * 100}%)`;
+        onglets.forEach((o, i) => o.setAttribute('aria-current', i === Math.round(position)));
+      }
+      carrousel.addEventListener('scroll', suivreCarrousel);
+
+      // On ouvre sur les plats, ou sur la première catégorie s'il n'y en a pas.
+      carrousel.scrollLeft = Math.max(0, categories.indexOf('plats')) * carrousel.clientWidth;
+      suivreCarrousel();
+    }
+
+    async function chargerResto() {
+      const id = new URLSearchParams(location.search).get('id')?.toLowerCase();
+      if (!/^[a-z0-9]+$/.test(id ?? '')) return ecrire(info, 'introuvable');
+      history.replaceState(null, '', id); // adresse courte : /menu/[id]
+      try {
+        const dossier = `src/${id}/`;
+        const reponse = await fetch(`${dossier}resto.json`);
+        if (reponse.status === 404) return ecrire(info, 'introuvable');
+        if (!reponse.ok) throw new Error(reponse.status);
+        const { nom, carte } = await reponse.json();
+        document.querySelector('h1').textContent = nom;
+        afficherCarte(carte, dossier);
+        if (!nomsPlats.size) ecrire(info, 'carteVide');
+      } catch (erreur) {
+        console.error(erreur);
+        ecrire(info, 'erreurCarte');
+      }
+    }
+    const restoCharge = chargerResto();
   </script>
 
   <script type="module">
     const viewer = document.querySelector('model-viewer');
-    const boutons = document.querySelectorAll('.plat');
-    const info = document.querySelector('#info');
+    await Promise.all([restoCharge, customElements.whenDefined('model-viewer')]);
+    const boutons = [...document.querySelectorAll('.plat')];
+    const echecs = {};
+    let modeleCharge;
 
-    await customElements.whenDefined('model-viewer');
+    const bloquer = (oui) => boutons.forEach((b) => { b.disabled = oui; });
 
-    function verifier() {
-      setTimeout(() => {
-        boutons.forEach((b) => { b.disabled = !viewer.canActivateAR; });
-        info.classList.toggle('aide', viewer.canActivateAR);
-        ecrire(info, viewer.canActivateAR ? 'aide' : 'indisponible');
-      }, 500);
+    // Un seul modèle en mémoire à la fois. Renvoie false si le fichier ne se charge pas.
+    async function chargerModele(modele) {
+      modeleCharge = null;
+      const fini = new Promise((suite) => {
+        const arret = new AbortController();
+        for (const type of ['load', 'error']) {
+          viewer.addEventListener(type, () => { arret.abort(); suite(type === 'load'); }, { signal: arret.signal });
+        }
+      });
+      // model-viewer retient les adresses en échec : on en change pour réessayer.
+      viewer.src = echecs[modele] ? `${modele}?essai=${echecs[modele]}` : modele;
+      const ok = await fini;
+      if (ok) modeleCharge = modele;
+      else echecs[modele] = (echecs[modele] ?? 0) + 1;
+      return ok;
     }
-    if (viewer.loaded) verifier();
-    else viewer.addEventListener('load', verifier, { once: true });
 
-    viewer.addEventListener('error', () => {
-      info.classList.remove('aide');
-      ecrire(info, 'erreurPlat');
-    });
+    function afficherEtat(cle) {
+      info.classList.toggle('aide', cle === 'aide' || cle === 'pret');
+      ecrire(info, cle);
+    }
+
+    async function voirPlat(modele) {
+      if (modele !== modeleCharge) {
+        bloquer(true);
+        afficherEtat('chargement');
+        const ok = await chargerModele(modele);
+        bloquer(false);
+        if (!ok) return afficherEtat('erreurPlat');
+        // Le téléphone n'ouvre la caméra que juste après un toucher : si le chargement a été long, il en faut un autre.
+        if (navigator.userActivation?.isActive === false) return afficherEtat('pret');
+      }
+      afficherEtat('aide');
+      viewer.activateAR();
+    }
+
     viewer.addEventListener('ar-status', (e) => {
       const statut = e.detail.status;
       viewer.classList.toggle('actif', statut !== 'not-presenting' && statut !== 'failed');
       if (statut === 'failed') ecrire(info, 'echecAR');
     });
-    boutons.forEach((b) => b.addEventListener('click', () => viewer.activateAR()));
+    boutons.forEach((b) => b.addEventListener('click', () => voirPlat(b.dataset.modele)));
+
+    // Le premier plat affiché est chargé d'avance, les autres quand on les touche.
+    if (boutons.length) {
+      const visible = document.querySelectorAll('section')[Math.round(carrousel.scrollLeft / carrousel.clientWidth)];
+      const ok = await chargerModele(visible.querySelector('.plat').dataset.modele);
+      setTimeout(() => {
+        bloquer(!viewer.canActivateAR);
+        afficherEtat(!viewer.canActivateAR ? 'indisponible' : ok ? 'aide' : 'erreurPlat');
+      }, 500);
+    }
   </script>
 </body>
 </html>

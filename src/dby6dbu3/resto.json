@@ -1,0 +1,10 @@
+{
+  "nom": "Nom du restaurant",
+  "carte": {
+    "entrees": [],
+    "plats": [
+      { "nom": { "fr": "Mon plat", "en": "My dish" }, "modele": "plat.glb" }
+    ],
+    "desserts": []
+  }
+}

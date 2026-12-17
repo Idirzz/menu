@@ -1,0 +1,14 @@
+{
+  "nom": "Trattoria Girasole Blu",
+  "carte": {
+    "entrees": [
+      { "nom": { "fr": "Bruschetta à la tomate", "en": "Tomato bruschetta" }, "modele": "plat.glb" }
+    ],
+    "plats": [
+      { "nom": { "fr": "Lasagnes à la bolognaise", "en": "Lasagne bolognese" }, "modele": "plat.glb" }
+    ],
+    "desserts": [
+      { "nom": { "fr": "Tiramisu", "en": "Tiramisu" }, "modele": "plat.glb" }
+    ]
+  }
+}

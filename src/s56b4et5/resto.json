@@ -1,0 +1,14 @@
+{
+  "nom": "Le Persil Têtu",
+  "carte": {
+    "entrees": [
+      { "nom": { "fr": "Soupe à l’oignon gratinée", "en": "French onion soup" }, "modele": "plat.glb" }
+    ],
+    "plats": [
+      { "nom": { "fr": "Bœuf bourguignon", "en": "Beef bourguignon" }, "modele": "plat.glb" }
+    ],
+    "desserts": [
+      { "nom": { "fr": "Crème brûlée", "en": "Crème brûlée" }, "modele": "plat.glb" }
+    ]
+  }
+}
