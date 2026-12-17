@@ -19,6 +19,7 @@
   }
   h1 { font: 600 2rem Fraunces, Georgia, serif; }
   model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+  model-viewer.actif { opacity: 1; pointer-events: auto; z-index: 1; }
   [hidden] { display: none; }
   p { max-width: 32ch; line-height: 1.5; }
   #ar {
@@ -34,7 +35,7 @@
   <p id="info" role="status">Chargement du plat…</p>
 
   <model-viewer src="plat.glb" alt="" loading="eager" aria-hidden="true"
-    ar ar-modes="scene-viewer quick-look" ar-scale="auto"></model-viewer>
+    ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
 
   <script type="module">
     const viewer = document.querySelector('model-viewer');
@@ -56,6 +57,14 @@
     viewer.addEventListener('error', () => {
       info.hidden = false;
       info.textContent = 'Impossible de charger le plat. Vérifiez le fichier plat.glb.';
+    });
+    viewer.addEventListener('ar-status', (e) => {
+      const statut = e.detail.status;
+      viewer.classList.toggle('actif', statut !== 'not-presenting' && statut !== 'failed');
+      if (statut === 'failed') {
+        info.hidden = false;
+        info.textContent = 'La réalité augmentée n’a pas pu démarrer.';
+      }
     });
     bouton.addEventListener('click', () => viewer.activateAR());
   </script>
