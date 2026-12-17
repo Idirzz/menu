@@ -37,21 +37,41 @@
   .vide { opacity: .7; }
   model-viewer { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
   model-viewer.actif { opacity: 1; pointer-events: auto; z-index: 1; }
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+  header { padding: 16px 0 0; }
+  h1 { font-size: 1.8rem; }
+  nav { position: relative; display: flex; border-bottom: 1px solid color-mix(in srgb, var(--texte) 20%, transparent); }
+  nav button { flex: 1; padding: 12px 0; background: none; border: 0; color: inherit; cursor: pointer; font: 600 1rem Figtree, system-ui, sans-serif; opacity: .55; transition: opacity .25s; }
+  nav button[aria-current="true"] { opacity: 1; }
+  #trait { position: absolute; bottom: -1px; left: 0; width: calc(100% / 3); height: 3px; background: var(--accent); }
+  .carrousel { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .carrousel::-webkit-scrollbar { display: none; }
+  section { flex: 0 0 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-align: start; scroll-snap-stop: always; padding: 16px 2px 24px; }
+  section .plat + .plat { margin-top: 12px; }
+  .vide { text-align: center; padding-top: 24px; }
 </style>
 </head>
 <body>
   <header>
     <h1>Nom du restaurant</h1>
-    <small>Version 0.2</small>
+    <small>Version 0.3</small>
   </header>
   <p id="info" role="status">Chargement…</p>
 
-  <h2>Entrées</h2>
-  <p class="vide">Bientôt disponible</p>
-  <h2>Plats</h2>
-  <button class="plat" disabled><span>Mon plat</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></button>
-  <h2>Desserts</h2>
-  <p class="vide">Bientôt disponible</p>
+  <nav aria-label="Catégories">
+    <button aria-current="true">Entrées</button>
+    <button>Plats</button>
+    <button>Desserts</button>
+    <span id="trait"></span>
+  </nav>
+  <main class="carrousel">
+    <section aria-label="Entrées"><p class="vide">Bientôt disponible</p></section>
+    <section aria-label="Plats">
+      <button class="plat" disabled><span>Mon plat</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></button>
+    </section>
+    <section aria-label="Desserts"><p class="vide">Bientôt disponible</p></section>
+  </main>
 
   <model-viewer src="plat.glb" alt="" loading="eager" aria-hidden="true"
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
@@ -60,6 +80,19 @@
     const viewer = document.querySelector('model-viewer');
     const bouton = document.querySelector('.plat');
     const info = document.querySelector('#info');
+
+    const carrousel = document.querySelector('.carrousel');
+    const onglets = [...document.querySelectorAll('nav button')];
+    const trait = document.querySelector('#trait');
+    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    onglets.forEach((onglet, i) => onglet.addEventListener('click', () => {
+      carrousel.scrollTo({ left: i * carrousel.clientWidth, behavior: doux });
+    }));
+    carrousel.addEventListener('scroll', () => {
+      const position = carrousel.scrollLeft / carrousel.clientWidth;
+      trait.style.transform = `translateX(${position * 100}%)`;
+      onglets.forEach((o, i) => o.setAttribute('aria-current', i === Math.round(position)));
+    });
 
     await customElements.whenDefined('model-viewer');
 
