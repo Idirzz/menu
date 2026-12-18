@@ -1,0 +1,16 @@
+{
+  "nom": "Test R2",
+  "langues": ["it", "en", "fr"],
+  "carte": {
+    "entrees": [
+      { "nom": { "it": "Uova con maionese", "en": "Eggs with mayonnaise", "fr": "Œufs mayonnaise" }, "modele": "oeufs-mayonnaise.glb" }
+    ],
+    "plats": [
+      { "nom": { "it": "Hamburger con patatine fritte", "en": "Burger and fries", "fr": "Burger frites" }, "modele": "burger-frites.glb" },
+      { "nom": { "it": "Insalata Caesar", "en": "Caesar salad", "fr": "Salade César" }, "modele": "salade-cesar.glb" }
+    ],
+    "desserts": [
+      { "nom": { "it": "Crème brûlée", "en": "Crème brûlée", "fr": "Crème brûlée" }, "modele": "creme-brulee.glb" }
+    ]
+  }
+}
