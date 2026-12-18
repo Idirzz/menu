@@ -1,0 +1,16 @@
+{
+  "nom": "Resto test karima",
+  "langues": ["es", "en", "fr"],
+  "carte": {
+    "entrees": [
+      { "nom": { "es": "Huevos con mayonesa", "en": "Eggs with mayonnaise", "fr": "Œufs mayonnaise" }, "modele": "oeufs-mayonnaise.glb" }
+    ],
+    "plats": [
+      { "nom": { "es": "Hamburguesa con patatas fritas", "en": "Burger and fries", "fr": "Burger frites" }, "modele": "burger-frites.glb" },
+      { "nom": { "es": "Ensalada César", "en": "Caesar salad", "fr": "Salade César" }, "modele": "salade-cesar.glb" }
+    ],
+    "desserts": [
+      { "nom": { "es": "Crème brûlée", "en": "Crème brûlée", "fr": "Crème brûlée" }, "modele": "creme-brulee.glb" }
+    ]
+  }
+}
