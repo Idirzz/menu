@@ -1,7 +1,6 @@
-"""Agent 2 : télécharge les .usdz, les convertit en .glb et les dépose sur la branche import/<job>.
+"""Agent 2 : télécharge les .usdz, les convertit en .glb compressés et les dépose dans R2 sous import/<job>/.
 Les .usdz ne quittent jamais le dossier temporaire : ils disparaissent avec la machine."""
 import json
-import os
 import struct
 import subprocess
 import tempfile
@@ -12,7 +11,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-from commun import Probleme, git, lancer, lire_demande, verifier_slug
+from commun import Probleme, envoyer, lancer, lire_demande, lister, r2, supprimer, verifier_slug
 
 PROTOCOLE = "https://"
 TAILLE_MAX = 95 * 1024 * 1024  # GitHub refuse les fichiers de plus de 100 Mo
@@ -115,11 +114,13 @@ def main():
             resume.append(f"{glb.name} : {largeur} x {hauteur} x {profondeur} cm, "
                           f"{glb.stat().st_size / 1e6:.1f} Mo (au lieu de {avant / 1e6:.1f} Mo)")
 
-        # Branche indépendante qui ne contient que les .glb : main n'est pas touché.
-        index = {**os.environ, "GIT_INDEX_FILE": str(Path(temporaire, "index"))}
-        git(f"--work-tree={sortie}", "add", "-A", env=index)
-        commit = git("commit-tree", git("write-tree", env=index), "-m", f"Modèles de l'import {demande['job']}")
-        git("push", "--force", "origin", f"{commit}:refs/heads/import/{demande['job']}")
+        # Les .glb attendent la validation dans R2, sous import/<job>/ : le dépôt n'est pas touché.
+        # Un import jamais validé est effacé par la règle de cycle de vie du bucket (7 jours).
+        client = r2()
+        prefixe = f"import/{demande['job']}/"
+        supprimer(client, lister(client, prefixe))  # restes d'un essai précédent du même import
+        for glb in sorted((sortie / "modeles").glob("*.glb")):
+            envoyer(client, glb, prefixe + glb.name)
     return {"resume": "\n".join(resume)}
 
 

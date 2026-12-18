@@ -1,10 +1,10 @@
-"""Agent 4 : crée src/<id>/ avec resto.json et modeles/, puis l'envoie sur main."""
+"""Agent 4 : copie les modèles dans R2 sous <id>/, puis envoie src/<id>/resto.json sur main."""
 import json
 import secrets
 import subprocess
 from pathlib import Path
 
-from commun import Probleme, git, lancer, lire_demande
+from commun import BUCKET, Probleme, git, lancer, lire_demande, lister, r2, supprimer
 
 SITE = "https://idirzz.github.io/menu/"
 # Minuscules et chiffres seulement (index.html met l'id en minuscules), sans 0 o 1 l i.
@@ -45,26 +45,35 @@ def mettre_en_forme(resto):
             + ",\n".join(categories) + "\n  }\n}\n")
 
 
+def ids_existants():
+    git("fetch", "--depth", "1", "origin", "+refs/heads/main:refs/remotes/origin/main")
+    git("reset", "--hard", "origin/main")
+    return {d.name for d in Path("src").iterdir()}
+
+
 def main():
     demande = lire_demande()
     job, resto = demande["job"], demande["resto"]
-    branche = f"refs/heads/import/{job}"
-    if not git("ls-remote", "origin", branche):
-        raise Probleme("Les modèles de cet import sont introuvables (déjà publié ?).")
+    client = r2()
+    prefixe = f"import/{job}/"
+    attente = lister(client, prefixe)
+    if not attente:
+        raise Probleme("Les modèles de cet import sont introuvables (déjà publié, ou plus de 7 jours d'attente ?).")
+    presents = {cle[len(prefixe):] for cle in attente}
+    demandes = {plat["modele"] for plats in resto["carte"].values() for plat in plats}
+    if presents != demandes:
+        raise Probleme("Le JSON et les .glb ne correspondent pas : " + ", ".join(sorted(presents ^ demandes)))
 
-    for _ in range(5):
-        git("fetch", "--depth", "1", "origin", "+refs/heads/main:refs/remotes/origin/main",
-            f"+{branche}:refs/remotes/origin/modeles-importes")
-        git("reset", "--hard", "origin/main")
+    # Les modèles sont copiés à leur place définitive (<id>/) avant que le restaurant apparaisse.
+    identifiant = nouvel_id(ids_existants() | {c.split("/")[0] for c in lister(client, "")})
+    for nom in sorted(presents):
+        client.copy_object(Bucket=BUCKET, Key=f"{identifiant}/{nom}",
+                           CopySource={"Bucket": BUCKET, "Key": prefixe + nom})
 
-        presents = {Path(f).name for f in git("ls-tree", "-r", "--name-only", "origin/modeles-importes").splitlines()}
-        demandes = {plat["modele"] for plats in resto["carte"].values() for plat in plats}
-        if presents != demandes:
-            raise Probleme("Le JSON et les .glb ne correspondent pas : "
-                           + ", ".join(sorted(presents ^ demandes)))
-
-        identifiant = nouvel_id({d.name for d in Path("src").iterdir()})
-        git("read-tree", f"--prefix=src/{identifiant}/", "-u", "origin/modeles-importes")
+    for essai in range(5):
+        if essai and identifiant in ids_existants():
+            raise Probleme(f"L'id {identifiant} a été pris entre-temps : relancer la publication.")
+        Path("src", identifiant).mkdir(parents=True, exist_ok=True)
         Path("src", identifiant, "resto.json").write_text(mettre_en_forme(resto), "utf-8")
         git("add", f"src/{identifiant}")
         git("commit", "-m", f"Ajout du restaurant {resto['nom']} ({identifiant})")
@@ -72,7 +81,7 @@ def main():
             git("push", "origin", "HEAD:refs/heads/main")
         except subprocess.CalledProcessError:
             continue  # quelqu'un a modifié main entre-temps : on repart de la nouvelle version
-        git("push", "origin", "--delete", branche)
+        supprimer(client, attente)
         return {"id": identifiant, "url": SITE + identifiant}
     raise Probleme("Impossible d'envoyer le dossier sur main après 5 essais.")
 

@@ -81,7 +81,9 @@
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto"></model-viewer>
 
   <script>
-    // Chaque restaurant a son dossier src/[id]/ : resto.json (nom et carte) et modeles/ (fichiers .glb).
+    // Chaque restaurant a son dossier src/[id]/ avec resto.json (nom et carte).
+    // Ses modèles 3D sont dans le bucket R2 : MODELES + [id]/[fichier].glb
+    const MODELES = 'https://pub-ed7c7bb57071408bb6965b36b3f86570.r2.dev/';
     // La page ne lit que le dossier de l'id présent dans l'adresse : /menu/[id]
     // Dans resto.json, une catégorie vide n'est pas affichée. Une nouvelle catégorie doit avoir son nom dans LANGUES.
 
@@ -331,7 +333,7 @@
           const bouton = document.createElement('button');
           bouton.className = 'plat';
           bouton.disabled = true;
-          bouton.dataset.modele = `${dossier}modeles/${plat.modele}`;
+          bouton.dataset.modele = `${dossier}${plat.modele}`;
           const nom = document.createElement('span');
           nomsPlats.set(nom, plat.nom);
           bouton.append(nom);
@@ -370,7 +372,7 @@
         proposerLangues([...new Set([...(Array.isArray(langues) ? langues : []), ...trouvees])]
           .filter((l) => /^[a-z]{2,3}$/.test(l)));
         document.querySelector('h1').textContent = nom;
-        afficherCarte(carte, dossier);
+        afficherCarte(carte, `${MODELES}${id}/`);
         if (!nomsPlats.size) ecrire(info, 'carteVide');
       } catch (erreur) {
         console.error(erreur);
