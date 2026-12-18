@@ -18,6 +18,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq libx11-6 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libice6 libgl1 libegl1
           pip install --quiet bpy==5.3.1 numpy
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Installer l'outil de compression
+        run: npm install --global --silent @gltf-transform/cli@4.5.1
       - name: Convertir
         run: python .github/scripts/convertir.py
       - name: Prévenir l'orchestrateur Make
