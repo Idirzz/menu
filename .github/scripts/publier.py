@@ -18,31 +18,50 @@ def nouvel_id(existants):
             return identifiant
 
 
-ORDRE = ["entrees", "plats", "desserts"]  # ordre des onglets du site
+ORDRE = ["entrees", "plats", "desserts"]  # ordre des onglets de l'ancien format (« carte »)
+
+
+def tous_les_plats(resto):
+    if isinstance(resto.get("categories"), list):
+        return [plat for categorie in resto["categories"] for plat in categorie.get("plats", [])]
+    return [plat for plats in resto.get("carte", {}).values() for plat in plats]
 
 
 def mettre_en_forme(resto):
-    """Même présentation que les resto.json existants : un plat par ligne.
-    GitHub range les clés reçues par ordre alphabétique : on remet l'ordre de la carte."""
+    """Un plat par ligne, comme les resto.json existants.
+    GitHub range les clés reçues par ordre alphabétique : on remet l'ordre voulu.
+    Format actuel : liste "categories" (ordre de la carte, noms traduits).
+    Ancien format : objet "carte" à catégories fixes, encore accepté."""
+    # Langues dans l'ordre du restaurateur (liste "langues"), puis celles trouvées dans les noms.
+    langues = [l for l in resto.get("langues", []) if isinstance(l, str)]
+    noms = [plat["nom"] for plat in tous_les_plats(resto)]
+    noms += [c.get("nom", {}) for c in resto.get("categories", []) if isinstance(resto.get("categories"), list)]
+    for nom in noms:
+        langues += [l for l in nom if l not in langues]
+
+    def traduit(nom):
+        return ", ".join(f"{json.dumps(l)}: {json.dumps(nom[l], ensure_ascii=False)}" for l in langues if l in nom)
+
+    def lignes_plats(plats, retrait):
+        if not plats:
+            return "[]"
+        lignes = ",\n".join(f'{retrait}  {{ "nom": {{ {traduit(p["nom"])} }}, "modele": {json.dumps(p["modele"])} }}'
+                            for p in plats)
+        return f"[\n{lignes}\n{retrait}]"
+
+    entete = f'{{\n  "nom": {json.dumps(resto["nom"], ensure_ascii=False)},\n  "langues": {json.dumps(langues)},\n'
+    if isinstance(resto.get("categories"), list):
+        blocs = []
+        for c in resto["categories"]:
+            principale = '\n      "principale": true,' if c.get("principale") is True else ""
+            blocs.append(f'    {{\n      "id": {json.dumps(c["id"])},\n      "nom": {{ {traduit(c.get("nom", {}))} }},'
+                         f'{principale}\n      "plats": {lignes_plats(c.get("plats", []), "      ")}\n    }}')
+        return entete + '  "categories": [\n' + ",\n".join(blocs) + "\n  ]\n}\n"
+
     carte = resto["carte"]
     ordre = [c for c in ORDRE if c in carte] + sorted(c for c in carte if c not in ORDRE)
-    # Langues dans l'ordre du restaurateur (liste "langues"), puis celles trouvées dans les plats.
-    langues = [l for l in resto.get("langues", []) if isinstance(l, str)]
-    for plats in carte.values():
-        for plat in plats:
-            langues += [l for l in plat["nom"] if l not in langues]
-    def ligne(plat):
-        noms = ", ".join(f"{json.dumps(l)}: {json.dumps(plat['nom'][l], ensure_ascii=False)}"
-                         for l in langues if l in plat["nom"])
-        return f'      {{ "nom": {{ {noms} }}, "modele": {json.dumps(plat["modele"])} }}'
-
-    categories = []
-    for categorie, plats in ((c, carte[c]) for c in ordre):
-        lignes = ",\n".join(ligne(plat) for plat in plats)
-        categories.append(f"    {json.dumps(categorie)}: " + (f"[\n{lignes}\n    ]" if plats else "[]"))
-    return (f'{{\n  "nom": {json.dumps(resto["nom"], ensure_ascii=False)},\n'
-            f'  "langues": {json.dumps(langues)},\n  "carte": {{\n'
-            + ",\n".join(categories) + "\n  }\n}\n")
+    categories = [f"    {json.dumps(c)}: {lignes_plats(carte[c], '    ')}" for c in ordre]
+    return entete + '  "carte": {\n' + ",\n".join(categories) + "\n  }\n}\n"
 
 
 def ids_existants():
@@ -60,7 +79,7 @@ def main():
     if not attente:
         raise Probleme("Les modèles de cet import sont introuvables (déjà publié, ou plus de 7 jours d'attente ?).")
     presents = {cle[len(prefixe):] for cle in attente}
-    demandes = {plat["modele"] for plats in resto["carte"].values() for plat in plats}
+    demandes = {plat["modele"] for plat in tous_les_plats(resto)}
     if presents != demandes:
         raise Probleme("Le JSON et les .glb ne correspondent pas : " + ", ".join(sorted(presents ^ demandes)))
 

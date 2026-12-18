@@ -3,6 +3,7 @@ Les .usdz ne quittent jamais le dossier temporaire : ils disparaissent avec la m
 import json
 import struct
 import subprocess
+import sys
 import tempfile
 import urllib.parse
 import urllib.request
@@ -63,6 +64,41 @@ def retablir_occlusion(glb):
                     + struct.pack("<I", len(nouveau)) + b"JSON" + nouveau + reste)
 
 
+def lire_opacites(usdz):
+    """Opacité des matières transparentes du .usdz (verres, glaçons…), lue par opacites.py."""
+    script = Path(__file__).with_name("opacites.py")
+    try:
+        sortie = subprocess.run([sys.executable, str(script), str(usdz)], check=True,
+                                capture_output=True, text=True, timeout=120).stdout
+        return json.loads(sortie.strip().splitlines()[-1])
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return {}  # sans cette information, le modèle reste opaque : ce n'est pas bloquant
+
+
+def retablir_transparence(glb, opacites):
+    """Blender garde les matières transparentes opaques : on remet leur opacité dans le .glb."""
+    if not opacites:
+        return
+    contenu = glb.read_bytes()
+    taille = struct.unpack("<I", contenu[12:16])[0]
+    entete = json.loads(contenu[20:20 + taille])
+    for matiere in entete.get("materials", []):
+        nom = matiere.get("name", "")
+        opacite = opacites.get(nom, opacites.get(nom.rsplit(".", 1)[0]))  # Blender ajoute parfois .001
+        if opacite is None:
+            continue
+        pbr = matiere.setdefault("pbrMetallicRoughness", {})
+        couleur = list(pbr.get("baseColorFactor", [1, 1, 1, 1]))
+        couleur[3] = opacite
+        pbr["baseColorFactor"] = couleur
+        matiere["alphaMode"] = "BLEND"
+    nouveau = json.dumps(entete, ensure_ascii=False, separators=(",", ":")).encode()
+    nouveau += b" " * (-len(nouveau) % 4)
+    reste = contenu[20 + taille:]
+    glb.write_bytes(b"glTF" + struct.pack("<II", 2, 20 + len(nouveau) + len(reste))
+                    + struct.pack("<I", len(nouveau)) + b"JSON" + nouveau + reste)
+
+
 def compresser(glb):
     """Géométrie compressée (Draco) et textures en WebP de 1024 px au plus.
     Testé le 18 décembre 2026 sur le Persil Têtu : 27,5 Mo devenus 3,3 Mo, sans différence visible."""
@@ -89,6 +125,7 @@ def convertir(usdz, glb):
     except RuntimeError as erreur:
         raise Probleme(f"Conversion impossible : {usdz.name} ({erreur}).")
     retablir_occlusion(glb)
+    retablir_transparence(glb, lire_opacites(usdz))
     avant = glb.stat().st_size
     compresser(glb)
     if glb.stat().st_size > TAILLE_MAX:

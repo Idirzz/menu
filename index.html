@@ -85,7 +85,7 @@
     // Ses modèles 3D sont dans le bucket R2 : MODELES + [id]/[fichier].glb
     const MODELES = 'https://pub-ed7c7bb57071408bb6965b36b3f86570.r2.dev/';
     // La page ne lit que le dossier de l'id présent dans l'adresse : /menu/[id]
-    // Dans resto.json, une catégorie vide n'est pas affichée. Une nouvelle catégorie doit avoir son nom dans LANGUES.
+    // Dans resto.json, une catégorie vide n'est pas affichée. Les catégories et leurs noms viennent du resto.json.
 
     // Le menu des langues ne propose que celles du restaurant : la liste "langues" de son resto.json,
     // sinon les langues trouvées dans les noms des plats. Une seule langue : pas de menu.
@@ -216,6 +216,7 @@
     const langueActive = document.querySelector('#langue-active');
     const langueListe = document.querySelector('#langue-liste');
     const nomsPlats = new Map();
+    const nomsCategories = new Map(); // onglet ou section → noms de la catégorie venus du resto.json
     let langue;
     let disponibles = []; // langues du restaurant, dans l'ordre choisi par le restaurateur
 
@@ -258,7 +259,12 @@
       document.documentElement.lang = code;
       document.title = texte('titre');
       document.querySelectorAll('[data-texte]').forEach((e) => ecrire(e, e.dataset.texte));
-      nomsPlats.forEach((nom, e) => { e.textContent = nom[code] ?? nom[disponibles[0]] ?? Object.values(nom)[0] ?? ''; });
+      const choisir = (nom) => nom[code] ?? nom[disponibles[0]] ?? Object.values(nom)[0] ?? '';
+      nomsPlats.forEach((nom, e) => { e.textContent = choisir(nom); });
+      nomsCategories.forEach((nom, e) => {
+        if (e.tagName === 'SECTION') e.setAttribute('aria-label', choisir(nom));
+        else e.textContent = choisir(nom);
+      });
       document.querySelectorAll('[data-label]').forEach((e) => e.setAttribute('aria-label', texte(e.dataset.label)));
       langueActive.replaceChildren(...contenuLangue(code));
       langueActive.setAttribute('aria-label', `${nomLangue(code)} – ${texte('choisir')}`);
@@ -316,20 +322,36 @@
     const carrousel = document.querySelector('.carrousel');
     const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
-    function afficherCarte(carte, dossier) {
-      const categories = Object.keys(carte).filter((c) => carte[c].length);
+    // Deux formats de resto.json. Actuel : "categories", liste dans l'ordre de la carte, avec
+    // le nom de chaque catégorie dans les langues du restaurant et "principale" pour celle des plats.
+    // Ancien : "carte", catégories fixes (entrees, plats, desserts) traduites par LANGUES.
+    function lireCategories(resto) {
+      if (Array.isArray(resto.categories)) {
+        return resto.categories.filter((c) => c?.plats?.length)
+          .map((c) => ({ cle: null, noms: c.nom ?? {}, principale: c.principale === true, plats: c.plats }));
+      }
+      const carte = resto.carte ?? {};
+      return Object.keys(carte).filter((c) => carte[c]?.length)
+        .map((c) => ({ cle: c, noms: null, principale: c === 'plats', plats: carte[c] }));
+    }
 
+    function afficherCarte(categories, dossier) {
       const onglets = categories.map((categorie, i) => {
         const onglet = document.createElement('button');
-        onglet.dataset.texte = categorie;
+        const section = document.createElement('section');
+        if (categorie.cle) {
+          onglet.dataset.texte = categorie.cle;
+          section.dataset.label = categorie.cle;
+        } else {
+          nomsCategories.set(onglet, categorie.noms);
+          nomsCategories.set(section, categorie.noms);
+        }
         onglet.addEventListener('click', () => {
           carrousel.scrollTo({ left: i * carrousel.clientWidth, behavior: doux });
         });
         trait.before(onglet);
 
-        const section = document.createElement('section');
-        section.dataset.label = categorie;
-        for (const plat of carte[categorie]) {
+        for (const plat of categorie.plats) {
           const bouton = document.createElement('button');
           bouton.className = 'plat';
           bouton.disabled = true;
@@ -353,8 +375,8 @@
       }
       carrousel.addEventListener('scroll', suivreCarrousel);
 
-      // On ouvre sur les plats, ou sur la première catégorie s'il n'y en a pas.
-      carrousel.scrollLeft = Math.max(0, categories.indexOf('plats')) * carrousel.clientWidth;
+      // On ouvre sur les plats principaux, ou sur la première catégorie s'il n'y en a pas.
+      carrousel.scrollLeft = Math.max(0, categories.findIndex((c) => c.principale)) * carrousel.clientWidth;
       suivreCarrousel();
     }
 
@@ -367,12 +389,14 @@
         const reponse = await fetch(`${dossier}resto.json`);
         if (reponse.status === 404) return ecrire(info, 'introuvable');
         if (!reponse.ok) throw new Error(reponse.status);
-        const { nom, carte, langues } = await reponse.json();
-        const trouvees = Object.values(carte).flat().flatMap((plat) => Object.keys(plat.nom));
+        const resto = await reponse.json();
+        const { nom, langues } = resto;
+        const categories = lireCategories(resto);
+        const trouvees = categories.flatMap((c) => c.plats).flatMap((plat) => Object.keys(plat.nom ?? {}));
         proposerLangues([...new Set([...(Array.isArray(langues) ? langues : []), ...trouvees])]
           .filter((l) => /^[a-z]{2,3}$/.test(l)));
         document.querySelector('h1').textContent = nom;
-        afficherCarte(carte, `${MODELES}${id}/`);
+        afficherCarte(categories, `${MODELES}${id}/`);
         if (!nomsPlats.size) ecrire(info, 'carteVide');
       } catch (erreur) {
         console.error(erreur);
