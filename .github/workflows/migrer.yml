@@ -1,6 +1,9 @@
 name: Copier les modèles du dépôt vers R2
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/*/modeles/**']
 permissions:
   contents: read
 jobs:
