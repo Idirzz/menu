@@ -69,7 +69,7 @@
   <!-- Les textes viennent du bloc LANGUES plus bas : data-texte = contenu, data-label = nom lu par les lecteurs d'écran -->
   <header>
     <h1></h1>
-    <small>Version 1.0</small>
+    <small>Version 1.1</small>
   </header>
   <p id="info" role="status" data-texte="chargement"></p>
 
@@ -380,10 +380,80 @@
       suivreCarrousel();
     }
 
+    // Statistiques de visite : aucun cookie, rien de personnel, rien d'enregistré sur le téléphone pour elles.
+    // Les gestes restent en mémoire et partent par paquets : quand la page passe en arrière-plan
+    // (réalité augmentée, autre application, fermeture) ou après 30 secondes sans toucher l'écran.
+    // Gestes : ouverture, plat (plat touché), vue3d (réservé à la future vue 3D),
+    // ra (réalité augmentée ouverte, estimée) et echec (cause : modele, ra ou appareil).
+    // Le collecteur est dans le dépôt privé Idirzz/dashboard. S'il ne répond pas, la carte n'en sait rien.
+    const STATS = 'https://dashboard.idir-chemmoul.workers.dev/v1/gestes';
+    const debutVisite = performance.now();
+    const origine = (() => {
+      const src = new URLSearchParams(location.search).get('src')?.toLowerCase() ?? '';
+      return /^[a-z0-9-]{1,20}$/.test(src) ? src : '';
+    })();
+    const langueTelephone = (navigator.language ?? '').slice(0, 2).toLowerCase();
+    let restoStats = null;
+    let gestes = [];
+    let minuteurStats;
+    let raLancee = null;
+
+    const depuisDebut = () => Math.round(performance.now() - debutVisite);
+    const nomPlat = (modele) => modele.split('/').pop().split('?')[0].replace(/\.glb$/, '');
+
+    function noter(type, modele, cause) {
+      if (!restoStats || gestes.length >= 200) return;
+      const geste = { t: type, l: langue ?? '', d: depuisDebut() };
+      if (modele) geste.p = nomPlat(modele);
+      if (cause) geste.c = cause;
+      gestes.push(geste);
+      patienter();
+    }
+
+    function patienter() {
+      clearTimeout(minuteurStats);
+      if (gestes.length) minuteurStats = setTimeout(envoyerGestes, 30000);
+    }
+
+    function envoyerGestes() {
+      clearTimeout(minuteurStats);
+      if (!gestes.length) return;
+      const paquet = JSON.stringify({ v: 1, r: restoStats, o: origine, lt: langueTelephone, n: depuisDebut(), g: gestes });
+      gestes = [];
+      try {
+        if (!navigator.sendBeacon?.(STATS, paquet)) {
+          fetch(STATS, { method: 'POST', body: paquet, keepalive: true, mode: 'no-cors' }).catch(() => {});
+        }
+      } catch {}
+    }
+
+    // La réalité augmentée s'ouvre hors de la page (Scene Viewer, Quick Look) : si la page perd la main
+    // dans les 3 secondes qui suivent le lancement, on compte le plat comme vu sur la table.
+    function lancementRA(modele) {
+      raLancee = { modele, moment: performance.now(), notee: false };
+    }
+    function raOuverte() {
+      if (!raLancee || raLancee.notee) return;
+      raLancee.notee = true;
+      noter('ra', raLancee.modele);
+    }
+    function pageQuittee() {
+      if (raLancee && performance.now() - raLancee.moment < 3000) raOuverte();
+    }
+
+    addEventListener('blur', pageQuittee);
+    document.addEventListener('pointerdown', patienter, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden') return;
+      pageQuittee();
+      envoyerGestes();
+    });
+    addEventListener('pagehide', envoyerGestes);
+
     async function chargerResto() {
       const id = new URLSearchParams(location.search).get('id')?.toLowerCase();
       if (!/^[a-z0-9]+$/.test(id ?? '')) return ecrire(info, 'introuvable');
-      history.replaceState(null, '', id); // adresse courte : /menu/[id]
+      history.replaceState(null, '', origine ? `${id}?src=${origine}` : id); // adresse courte : /menu/[id]
       try {
         const dossier = `src/${id}/`;
         const reponse = await fetch(`${dossier}resto.json`);
@@ -397,6 +467,8 @@
           .filter((l) => /^[a-z]{2,3}$/.test(l)));
         document.querySelector('h1').textContent = nom;
         afficherCarte(categories, `${MODELES}${id}/`);
+        restoStats = id;
+        noter('ouverture');
         if (!nomsPlats.size) ecrire(info, 'carteVide');
       } catch (erreur) {
         console.error(erreur);
@@ -437,24 +509,40 @@
       ecrire(info, cle);
     }
 
+    let platPret = null; // plat chargé qui attend un second toucher : ce toucher ne compte pas deux fois
+
     async function voirPlat(modele) {
+      if (modele !== platPret) noter('plat', modele);
+      platPret = null;
       if (modele !== modeleCharge) {
         bloquer(true);
         afficherEtat('chargement');
         const ok = await chargerModele(modele);
         bloquer(false);
-        if (!ok) return afficherEtat('erreurPlat');
+        if (!ok) {
+          noter('echec', modele, 'modele');
+          return afficherEtat('erreurPlat');
+        }
         // Le téléphone n'ouvre la caméra que juste après un toucher : si le chargement a été long, il en faut un autre.
-        if (navigator.userActivation?.isActive === false) return afficherEtat('pret');
+        if (navigator.userActivation?.isActive === false) {
+          platPret = modele;
+          return afficherEtat('pret');
+        }
       }
       afficherEtat('aide');
+      lancementRA(modele);
       viewer.activateAR();
     }
 
     viewer.addEventListener('ar-status', (e) => {
       const statut = e.detail.status;
       viewer.classList.toggle('actif', statut !== 'not-presenting' && statut !== 'failed');
-      if (statut === 'failed') ecrire(info, 'echecAR');
+      if (statut === 'session-started') raOuverte();
+      if (statut === 'failed') {
+        ecrire(info, 'echecAR');
+        if (raLancee && !raLancee.notee) noter('echec', raLancee.modele, 'ra');
+        raLancee = null;
+      }
     });
     boutons.forEach((b) => b.addEventListener('click', () => voirPlat(b.dataset.modele)));
 
@@ -463,6 +551,7 @@
       const visible = document.querySelectorAll('section')[Math.round(carrousel.scrollLeft / carrousel.clientWidth)];
       const ok = await chargerModele(visible.querySelector('.plat').dataset.modele);
       setTimeout(() => {
+        if (!viewer.canActivateAR) noter('echec', null, 'appareil');
         bloquer(!viewer.canActivateAR);
         afficherEtat(!viewer.canActivateAR ? 'indisponible' : ok ? 'aide' : 'erreurPlat');
       }, 500);

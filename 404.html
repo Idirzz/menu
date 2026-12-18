@@ -2,8 +2,10 @@
 <meta charset="utf-8">
 <title>La carte en réalité augmentée</title>
 <script>
-  // GitHub Pages affiche cette page quand l'adresse ne correspond à aucun fichier.
+  // GitHub Pages et Cloudflare affichent cette page quand l'adresse ne correspond à aucun fichier.
   // /menu/[id] est renvoyé vers /menu/?id=[id], puis index.html remet l'adresse courte.
+  // Le reste de l'adresse est gardé : ?src=table (origine du QR code) arrive ainsi jusqu'aux statistiques.
   const [, base, id] = location.pathname.match(/^(.*\/)([^/]+)\/?$/);
-  location.replace(`${base}?id=${id}`);
+  const suite = location.search.slice(1);
+  location.replace(`${base}?id=${id}${suite ? `&${suite}` : ''}`);
 </script>
