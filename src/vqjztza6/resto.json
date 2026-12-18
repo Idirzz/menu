@@ -1,0 +1,36 @@
+{
+  "nom": "Test multi-pages",
+  "langues": ["it", "en", "fr"],
+  "categories": [
+    {
+      "id": "entrees",
+      "nom": { "it": "Antipasti", "en": "Starters", "fr": "Entrées" },
+      "plats": [
+        { "nom": { "it": "Uova con maionese", "en": "Eggs with mayonnaise", "fr": "Œufs mayonnaise" }, "modele": "oeufs-mayonnaise.glb" }
+      ]
+    },
+    {
+      "id": "plats",
+      "nom": { "it": "Secondi", "en": "Mains", "fr": "Plats" },
+      "principale": true,
+      "plats": [
+        { "nom": { "it": "Hamburger e patatine fritte", "en": "Burger and fries", "fr": "Burger frites" }, "modele": "burger-frites.glb" },
+        { "nom": { "it": "Insalata Caesar", "en": "Caesar salad", "fr": "Salade César" }, "modele": "salade-cesar.glb" }
+      ]
+    },
+    {
+      "id": "desserts",
+      "nom": { "it": "Dessert", "en": "Desserts", "fr": "Desserts" },
+      "plats": [
+        { "nom": { "it": "Crème brûlée", "en": "Crème brûlée", "fr": "Crème brûlée" }, "modele": "creme-brulee.glb" }
+      ]
+    },
+    {
+      "id": "boissons",
+      "nom": { "it": "Bevande", "en": "Drinks", "fr": "Boissons" },
+      "plats": [
+        { "nom": { "it": "Limonata fatta in casa", "en": "Homemade lemonade", "fr": "Limonade maison" }, "modele": "limonade-maison.glb" }
+      ]
+    }
+  ]
+}
