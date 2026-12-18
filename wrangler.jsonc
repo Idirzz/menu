@@ -1,0 +1,10 @@
+// Configuration Cloudflare : le site est servi tel quel, sans étape de build.
+// Une adresse inconnue reçoit 404.html, qui redirige /<id> vers /?id=<id> (comme sur GitHub Pages).
+{
+  "name": "carte-ar",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  }
+}
