@@ -57,17 +57,19 @@
   #langue-liste button { width: 100%; padding: 0 12px; border-radius: 10px; white-space: nowrap; }
   #langue-liste button[aria-current="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
   #langues + header { padding-top: 4px; }
+  #langues[hidden] { display: block; visibility: hidden; } /* garde sa place : le titre ne bouge pas */
+  .code-langue { display: grid; place-items: center; width: 24px; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--texte) 12%, transparent); font-size: .62rem; letter-spacing: .02em; }
 </style>
 </head>
 <body>
-  <div id="langues">
+  <div id="langues" hidden>
     <button id="langue-active" aria-expanded="false" aria-controls="langue-liste"></button>
     <div id="langue-liste" hidden></div>
   </div>
   <!-- Les textes viennent du bloc LANGUES plus bas : data-texte = contenu, data-label = nom lu par les lecteurs d'écran -->
   <header>
     <h1></h1>
-    <small>Version 0.9</small>
+    <small>Version 1.0</small>
   </header>
   <p id="info" role="status" data-texte="chargement"></p>
 
@@ -83,8 +85,12 @@
     // La page ne lit que le dossier de l'id présent dans l'adresse : /menu/[id]
     // Dans resto.json, une catégorie vide n'est pas affichée. Une nouvelle catégorie doit avoir son nom dans LANGUES.
 
-    // Ajouter une langue : copier un bloc, changer le code (es, de, it…), le nom, le drapeau et traduire les textes.
-    // Elle apparaît toute seule dans le menu. Un texte oublié s'affiche en français.
+    // Le menu des langues ne propose que celles du restaurant : la liste "langues" de son resto.json,
+    // sinon les langues trouvées dans les noms des plats. Une seule langue : pas de menu.
+    // Interface traduite pour les langues ci-dessous. Une autre langue garde les noms des plats
+    // dans sa langue, l'interface en anglais, son nom écrit par le navigateur et son code à la place du drapeau.
+    // Ajouter une langue : copier un bloc, changer le code (pt, nl…), le nom, le drapeau et traduire les textes.
+    // Un texte oublié s'affiche en anglais.
     // drapeau = adresse d'une image : un fichier du repo ('drapeaux/es.svg') ou
     // 'https://cdn.jsdelivr.net/npm/flag-icons@7.9.0/flags/4x3/es.svg' (codes sur https://flagicons.lipis.dev).
     // Pas d'emoji. Ceux ci-dessous sont intégrés à la page : ils s'affichent sans téléchargement.
@@ -110,7 +116,7 @@
       },
       en: {
         nom: 'English',
-        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23012169%22 d=%22M0 0h640v480H0z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M0 0h80l560 420v60h-80L0 60Zm560 0h80v60L80 480H0v-60Z%22/%3E%3Cpath fill=%22%23c8102e%22 d=%22M373.3 240 640 440v40L320 240ZM320 280 53.3 480H0l320-240ZM0 0l320 240h-53.3L0 40Zm586.7 0H640L320 240v-40Z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M240 0v480h160V0zM0 160v160h640V160z%22/%3E%3Cpath fill=%22%23c8102e%22 d=%22M272 0v480h96V0zM0 192v96h640v-96z%22/%3E%3C/svg%3E',
+        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23bd3d44%22 d=%22M0 0h640v480H0%22/%3E%3Cpath stroke=%22%23fff%22 stroke-width=%2237%22 d=%22M0 55.3h640M0 129h640M0 203h640M0 277h640M0 351h640M0 425h640%22/%3E%3Cpath fill=%22%23192f5d%22 d=%22M0 0h364.8v258.5H0%22/%3E%3Cmarker id=%22us-a%22 markerHeight=%2230%22 markerWidth=%2230%22%3E%3Cpath fill=%22%23fff%22 d=%22m14 0 9 27L0 10h28L5 27z%22/%3E%3C/marker%3E%3Cpath fill=%22none%22 marker-mid=%22url(%23us-a)%22 d=%22m0 0 16 11h61 61 61 61 60L47 37h61 61 60 61L16 63h61 61 61 61 60L47 89h61 61 60 61L16 115h61 61 61 61 60L47 141h61 61 60 61L16 166h61 61 61 61 60L47 192h61 61 60 61L16 218h61 61 61 61 60z%22/%3E%3C/svg%3E',
         choisir: 'Change language',
         titre: 'The menu in augmented reality',
         categories: 'Categories',
@@ -127,14 +133,91 @@
         erreurPlat: 'The dish could not be loaded.',
         echecAR: 'Augmented reality could not start.',
       },
+      es: {
+        nom: 'Español',
+        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23aa151b%22 d=%22M0 0h640v480H0z%22/%3E%3Cpath fill=%22%23f1bf00%22 d=%22M0 120h640v240H0z%22/%3E%3C/svg%3E',
+        choisir: 'Cambiar de idioma',
+        titre: 'La carta en realidad aumentada',
+        categories: 'Categorías',
+        entrees: 'Entrantes',
+        plats: 'Principales',
+        desserts: 'Postres',
+        chargement: 'Cargando…',
+        aide: 'Toca un plato para verlo aparecer en tu mesa, a través de la cámara de tu teléfono.',
+        indisponible: 'La realidad aumentada no está disponible en este dispositivo.',
+        pret: 'El plato está listo. Tócalo de nuevo para verlo.',
+        introuvable: 'Restaurante no encontrado.',
+        erreurCarte: 'No se pudo cargar la carta.',
+        carteVide: 'Todavía no hay platos.',
+        erreurPlat: 'No se pudo cargar el plato.',
+        echecAR: 'No se pudo iniciar la realidad aumentada.',
+      },
+      de: {
+        nom: 'Deutsch',
+        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cpath fill=%22%23ffce00%22 d=%22M0 320h640v160H0z%22/%3E%3Cpath fill=%22%23000001%22 d=%22M0 0h640v160H0z%22/%3E%3Cpath fill=%22%23dd0000%22 d=%22M0 160h640v160H0z%22/%3E%3C/svg%3E',
+        choisir: 'Sprache ändern',
+        titre: 'Die Speisekarte in Augmented Reality',
+        categories: 'Kategorien',
+        entrees: 'Vorspeisen',
+        plats: 'Hauptgerichte',
+        desserts: 'Desserts',
+        chargement: 'Wird geladen…',
+        aide: 'Tippen Sie auf ein Gericht, um es mit der Kamera Ihres Smartphones auf Ihrem Tisch zu sehen.',
+        indisponible: 'Augmented Reality ist auf diesem Gerät nicht verfügbar.',
+        pret: 'Das Gericht ist bereit. Tippen Sie erneut darauf, um es zu sehen.',
+        introuvable: 'Restaurant nicht gefunden.',
+        erreurCarte: 'Die Speisekarte konnte nicht geladen werden.',
+        carteVide: 'Noch keine Gerichte.',
+        erreurPlat: 'Das Gericht konnte nicht geladen werden.',
+        echecAR: 'Augmented Reality konnte nicht gestartet werden.',
+      },
+      it: {
+        nom: 'Italiano',
+        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 480%22%3E%3Cg fill-rule=%22evenodd%22 stroke-width=%221pt%22%3E%3Cpath fill=%22%23fff%22 d=%22M0 0h640v480H0z%22/%3E%3Cpath fill=%22%23009246%22 d=%22M0 0h213.3v480H0z%22/%3E%3Cpath fill=%22%23ce2b37%22 d=%22M426.7 0H640v480H426.7z%22/%3E%3C/g%3E%3C/svg%3E',
+        choisir: 'Cambia lingua',
+        titre: 'Il menù in realtà aumentata',
+        categories: 'Categorie',
+        entrees: 'Antipasti',
+        plats: 'Secondi',
+        desserts: 'Dolci',
+        chargement: 'Caricamento…',
+        aide: 'Tocca un piatto per vederlo apparire sul tuo tavolo, attraverso la fotocamera del telefono.',
+        indisponible: 'La realtà aumentata non è disponibile su questo dispositivo.',
+        pret: 'Il piatto è pronto. Toccalo di nuovo per vederlo.',
+        introuvable: 'Ristorante non trovato.',
+        erreurCarte: 'Impossibile caricare il menù.',
+        carteVide: 'Ancora nessun piatto.',
+        erreurPlat: 'Impossibile caricare il piatto.',
+        echecAR: 'Impossibile avviare la realtà aumentata.',
+      },
+      zh: {
+        nom: '中文',
+        drapeau: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 xmlns:xlink=%22http://www.w3.org/1999/xlink%22 viewBox=%220 0 640 480%22%3E%3Cdefs%3E%3Cpath id=%22cn-a%22 fill=%22%23ff0%22 d=%22M-.6.8 0-1 .6.8-1-.3h2z%22/%3E%3C/defs%3E%3Cpath fill=%22%23ee1c25%22 d=%22M0 0h640v480H0z%22/%3E%3Cuse xlink:href=%22%23cn-a%22 width=%2230%22 height=%2220%22 transform=%22matrix(71.9991 0 0 72 120 120)%22/%3E%3Cuse xlink:href=%22%23cn-a%22 width=%2230%22 height=%2220%22 transform=%22rotate(239 133.7 -44)scale(23.99992 23.99978)%22/%3E%3Cuse xlink:href=%22%23cn-a%22 width=%2230%22 height=%2220%22 transform=%22rotate(-98.1 185.6 -77)scale(24 23.9997)%22/%3E%3Cuse xlink:href=%22%23cn-a%22 width=%2230%22 height=%2220%22 transform=%22rotate(-74 255.4 -107)scale(23.99998 23.99972)%22/%3E%3Cuse xlink:href=%22%23cn-a%22 width=%2230%22 height=%2220%22 transform=%22rotate(-51.3 344.8 -141.8)scale(23.99989 23.99982)%22/%3E%3C/svg%3E',
+        choisir: '切换语言',
+        titre: '增强现实菜单',
+        categories: '分类',
+        entrees: '前菜',
+        plats: '主菜',
+        desserts: '甜点',
+        chargement: '加载中…',
+        aide: '点击菜品，通过手机摄像头让它出现在您的餐桌上。',
+        indisponible: '此设备不支持增强现实。',
+        pret: '菜品已准备好。再次点击即可查看。',
+        introuvable: '找不到该餐厅。',
+        erreurCarte: '无法加载菜单。',
+        carteVide: '暂无菜品。',
+        erreurPlat: '无法加载该菜品。',
+        echecAR: '无法启动增强现实。',
+      },
     };
 
     const langueActive = document.querySelector('#langue-active');
     const langueListe = document.querySelector('#langue-liste');
     const nomsPlats = new Map();
     let langue;
+    let disponibles = []; // langues du restaurant, dans l'ordre choisi par le restaurateur
 
-    const texte = (cle) => LANGUES[langue][cle] ?? LANGUES.fr[cle];
+    const texte = (cle) => LANGUES[langue]?.[cle] ?? LANGUES.en[cle];
 
     // Change le texte d'un élément ; il suivra ensuite la langue choisie.
     function ecrire(element, cle) {
@@ -142,11 +225,30 @@
       element.textContent = texte(cle);
     }
 
-    function contenuLangue({ nom, drapeau }) {
-      const image = new Image(24, 18);
-      image.alt = '';
-      image.src = drapeau;
-      return [image, nom];
+    // Nom de la langue écrit dans la langue elle-même : « Italiano », « Português »…
+    function nomLangue(code) {
+      if (LANGUES[code]) return LANGUES[code].nom;
+      try {
+        const nom = new Intl.DisplayNames([code], { type: 'language' }).of(code);
+        return nom.charAt(0).toLocaleUpperCase(code) + nom.slice(1);
+      } catch {
+        return code.toUpperCase();
+      }
+    }
+
+    // Drapeau de la langue, ou son code dans une pastille de même taille s'il n'y en a pas.
+    function contenuLangue(code) {
+      let marque;
+      if (LANGUES[code]?.drapeau) {
+        marque = new Image(24, 18);
+        marque.alt = '';
+        marque.src = LANGUES[code].drapeau;
+      } else {
+        marque = document.createElement('span');
+        marque.className = 'code-langue';
+        marque.textContent = code.toUpperCase();
+      }
+      return [marque, nomLangue(code)];
     }
 
     function changerLangue(code) {
@@ -154,10 +256,10 @@
       document.documentElement.lang = code;
       document.title = texte('titre');
       document.querySelectorAll('[data-texte]').forEach((e) => ecrire(e, e.dataset.texte));
-      nomsPlats.forEach((nom, e) => { e.textContent = nom[code] ?? nom.fr; });
+      nomsPlats.forEach((nom, e) => { e.textContent = nom[code] ?? nom[disponibles[0]] ?? Object.values(nom)[0] ?? ''; });
       document.querySelectorAll('[data-label]').forEach((e) => e.setAttribute('aria-label', texte(e.dataset.label)));
-      langueActive.replaceChildren(...contenuLangue(LANGUES[code]));
-      langueActive.setAttribute('aria-label', `${LANGUES[code].nom} – ${texte('choisir')}`);
+      langueActive.replaceChildren(...contenuLangue(code));
+      langueActive.setAttribute('aria-label', `${nomLangue(code)} – ${texte('choisir')}`);
       [...langueListe.children].forEach((b) => b.setAttribute('aria-current', b.lang === code));
     }
 
@@ -166,17 +268,30 @@
       langueActive.setAttribute('aria-expanded', ouverte);
     }
 
-    for (const [code, infos] of Object.entries(LANGUES)) {
-      const choix = document.createElement('button');
-      choix.lang = code;
-      choix.append(...contenuLangue(infos));
-      choix.addEventListener('click', () => {
-        changerLangue(code);
-        try { localStorage.setItem('langue', code); } catch {}
-        ouvrirListe(false);
-        langueActive.focus();
-      });
-      langueListe.append(choix);
+    // Dernier choix du client, sinon la langue de son téléphone, sinon la première de la liste.
+    let memoire;
+    try { memoire = localStorage.getItem('langue'); } catch {}
+    const preferee = (liste) =>
+      [memoire, ...navigator.languages.map((l) => l.split('-')[0].toLowerCase())].find((l) => liste.includes(l)) ?? liste[0];
+
+    // Remplit le menu avec les langues du restaurant. Une seule langue : pas de menu.
+    function proposerLangues(codes) {
+      disponibles = codes;
+      langueListe.replaceChildren(...codes.map((code) => {
+        const choix = document.createElement('button');
+        choix.lang = code;
+        choix.append(...contenuLangue(code));
+        choix.addEventListener('click', () => {
+          changerLangue(code);
+          memoire = code;
+          try { localStorage.setItem('langue', code); } catch {}
+          ouvrirListe(false);
+          langueActive.focus();
+        });
+        return choix;
+      }));
+      document.querySelector('#langues').hidden = codes.length < 2;
+      changerLangue(preferee(codes));
     }
 
     langueActive.addEventListener('click', () => ouvrirListe(langueListe.hidden));
@@ -190,10 +305,8 @@
       langueActive.focus();
     });
 
-    // Dernier choix du client, sinon la langue de son téléphone, sinon français.
-    let memoire;
-    try { memoire = localStorage.getItem('langue'); } catch {}
-    changerLangue([memoire, ...navigator.languages.map((l) => l.split('-')[0])].find((l) => LANGUES[l]) ?? 'fr');
+    // En attendant la carte, les messages s'affichent dans la langue du client si l'interface la connaît.
+    changerLangue(preferee(Object.keys(LANGUES)));
 
     const info = document.querySelector('#info');
     const nav = document.querySelector('nav');
@@ -252,7 +365,10 @@
         const reponse = await fetch(`${dossier}resto.json`);
         if (reponse.status === 404) return ecrire(info, 'introuvable');
         if (!reponse.ok) throw new Error(reponse.status);
-        const { nom, carte } = await reponse.json();
+        const { nom, carte, langues } = await reponse.json();
+        const trouvees = Object.values(carte).flat().flatMap((plat) => Object.keys(plat.nom));
+        proposerLangues([...new Set([...(Array.isArray(langues) ? langues : []), ...trouvees])]
+          .filter((l) => /^[a-z]{2,3}$/.test(l)));
         document.querySelector('h1').textContent = nom;
         afficherCarte(carte, dossier);
         if (!nomsPlats.size) ecrire(info, 'carteVide');

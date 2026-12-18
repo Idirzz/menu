@@ -26,13 +26,22 @@ def mettre_en_forme(resto):
     GitHub range les clés reçues par ordre alphabétique : on remet l'ordre de la carte."""
     carte = resto["carte"]
     ordre = [c for c in ORDRE if c in carte] + sorted(c for c in carte if c not in ORDRE)
+    # Langues dans l'ordre du restaurateur (liste "langues"), puis celles trouvées dans les plats.
+    langues = [l for l in resto.get("langues", []) if isinstance(l, str)]
+    for plats in carte.values():
+        for plat in plats:
+            langues += [l for l in plat["nom"] if l not in langues]
+    def ligne(plat):
+        noms = ", ".join(f"{json.dumps(l)}: {json.dumps(plat['nom'][l], ensure_ascii=False)}"
+                         for l in langues if l in plat["nom"])
+        return f'      {{ "nom": {{ {noms} }}, "modele": {json.dumps(plat["modele"])} }}'
+
     categories = []
     for categorie, plats in ((c, carte[c]) for c in ordre):
-        lignes = ",\n".join(
-            f'      {{ "nom": {{ {", ".join(f"{json.dumps(l)}: {json.dumps(n, ensure_ascii=False)}" for l, n in plat["nom"].items())} }}, '
-            f'"modele": {json.dumps(plat["modele"])} }}' for plat in plats)
+        lignes = ",\n".join(ligne(plat) for plat in plats)
         categories.append(f"    {json.dumps(categorie)}: " + (f"[\n{lignes}\n    ]" if plats else "[]"))
-    return (f'{{\n  "nom": {json.dumps(resto["nom"], ensure_ascii=False)},\n  "carte": {{\n'
+    return (f'{{\n  "nom": {json.dumps(resto["nom"], ensure_ascii=False)},\n'
+            f'  "langues": {json.dumps(langues)},\n  "carte": {{\n'
             + ",\n".join(categories) + "\n  }\n}\n")
 
 
