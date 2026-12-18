@@ -18,10 +18,16 @@ def nouvel_id(existants):
             return identifiant
 
 
+ORDRE = ["entrees", "plats", "desserts"]  # ordre des onglets du site
+
+
 def mettre_en_forme(resto):
-    """Même présentation que les resto.json existants : un plat par ligne."""
+    """Même présentation que les resto.json existants : un plat par ligne.
+    GitHub range les clés reçues par ordre alphabétique : on remet l'ordre de la carte."""
+    carte = resto["carte"]
+    ordre = [c for c in ORDRE if c in carte] + sorted(c for c in carte if c not in ORDRE)
     categories = []
-    for categorie, plats in resto["carte"].items():
+    for categorie, plats in ((c, carte[c]) for c in ordre):
         lignes = ",\n".join(
             f'      {{ "nom": {{ {", ".join(f"{json.dumps(l)}: {json.dumps(n, ensure_ascii=False)}" for l, n in plat["nom"].items())} }}, '
             f'"modele": {json.dumps(plat["modele"])} }}' for plat in plats)
