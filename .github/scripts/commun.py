@@ -33,6 +33,44 @@ def git(*arguments, **options):
     return subprocess.run(commande, check=True, text=True, stdout=subprocess.PIPE, **options).stdout.strip()
 
 
+BUCKET = "modeles"  # bucket R2 des modèles 3D : <id>/<plat>.glb, et import/<job>/ en attente
+TYPE_GLB = "model/gltf-binary"
+CACHE_GLB = "public, max-age=86400"
+
+
+def r2():
+    """Client R2 (compatible S3). Les clés viennent des secrets GitHub, jamais affichées."""
+    import boto3
+    from botocore.config import Config
+    return boto3.client(
+        "s3", endpoint_url=os.environ["R2_ENDPOINT"], region_name="auto",
+        aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
+        aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
+        config=Config(request_checksum_calculation="when_required",
+                      response_checksum_validation="when_required",
+                      retries={"max_attempts": 5, "mode": "standard"}))
+
+
+def lister(client, prefixe):
+    """Toutes les clés qui commencent par prefixe."""
+    cles = []
+    for page in client.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=prefixe):
+        cles += [objet["Key"] for objet in page.get("Contents", [])]
+    return cles
+
+
+def envoyer(client, fichier, cle):
+    client.upload_file(str(fichier), BUCKET, cle,
+                       ExtraArgs={"ContentType": TYPE_GLB, "CacheControl": CACHE_GLB})
+
+
+def supprimer(client, cles):
+    for debut in range(0, len(cles), 1000):
+        lot = [{"Key": cle} for cle in cles[debut:debut + 1000]]
+        if lot:
+            client.delete_objects(Bucket=BUCKET, Delete={"Objects": lot, "Quiet": True})
+
+
 def lancer(fonction):
     """Exécute une étape et garde son résultat (ou son erreur) pour prevenir.py."""
     try:
