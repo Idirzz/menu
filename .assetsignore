@@ -7,5 +7,3 @@ wrangler.jsonc
 node_modules
 __pycache__
 CLAUDE.md
-.claude
-.mcp.json

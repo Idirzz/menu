@@ -13,7 +13,6 @@ Dépôt public : tout ce qui est poussé ici est visible par tous. Chaque envoi 
 - Vérifier les scripts : `python3 -m py_compile .github/scripts/*.py`
 - Vérifier les resto.json : `python3 -c "import json,glob;[json.load(open(f,encoding='utf-8')) for f in glob.glob('src/*/resto.json')]"`
 - Carte en local : `npx wrangler dev` à la racine, puis `http://localhost:8787/?id=s56b4et5` (Le Persil Têtu). Le collecteur refuse les gestes envoyés depuis localhost : ils ne faussent pas les statistiques.
-- Vérifications avant un envoi : `/avant-push`.
 
 ## Règles du projet
 
