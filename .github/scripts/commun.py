@@ -1,4 +1,4 @@
-"""Fonctions partagées par convertir.py, publier.py et prevenir.py."""
+"""Fonctions partagées par convertir.py, envoyer.py, publier.py et prevenir.py."""
 import json
 import os
 import re
@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 RESULTAT = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "resultat.json"
+MODELES_CONVERTIS = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "modeles"  # de convertir.py à envoyer.py
 
 
 class Probleme(Exception):

@@ -3,13 +3,16 @@ on:
   repository_dispatch:
     types: [convertir]
 permissions:
-  contents: write
+  contents: read
 jobs:
+  # Les .usdz viennent du formulaire, donc de l'extérieur : ils sont ouverts ici, sans aucun secret.
   convertir:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -17,22 +20,58 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libx11-6 libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libice6 libgl1 libegl1
-          pip install --quiet bpy==5.3.1 numpy "boto3>=1.36,<2" "usd-core>=25,<27"
+          pip install --quiet bpy==5.3.1 numpy "usd-core>=25,<27"
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
       - name: Installer l'outil de compression
         run: npm install --global --silent @gltf-transform/cli@4.5.1
       - name: Convertir
+        run: python .github/scripts/convertir.py
+      - name: Garder les modèles pour l'envoi
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: modeles
+          path: |
+            ${{ runner.temp }}/resultat.json
+            ${{ runner.temp }}/modeles/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Machine neuve, la seule avec les clés : elle vérifie les .glb, les envoie dans R2 et prévient Make.
+  envoyer:
+    needs: convertir
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Récupérer les modèles convertis
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: modeles
+          path: ${{ runner.temp }}
+      - name: Installer le client R2
+        if: needs.convertir.result == 'success'
+        run: pip install --quiet "boto3>=1.36,<2"
+      - name: Envoyer dans R2
+        if: needs.convertir.result == 'success'
         env:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: python .github/scripts/convertir.py
+        run: python .github/scripts/envoyer.py
       - name: Prévenir l'orchestrateur Make
         if: always()
         env:
           MAKE_WEBHOOK: ${{ secrets.MAKE_WEBHOOK }}
           MAKE_CLE: ${{ secrets.MAKE_CLE }}
-          STATUT: ${{ job.status }}
+          STATUT: ${{ needs.convertir.result == 'success' && job.status == 'success' && 'success' || 'failure' }}
         run: python .github/scripts/prevenir.py converti

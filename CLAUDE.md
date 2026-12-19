@@ -5,7 +5,7 @@ Dépôt public : tout ce qui est poussé ici est visible par tous. Chaque envoi 
 - `index.html` : la carte, une seule page sans build ni bibliothèque (sauf model-viewer). Elle lit `src/<id>/resto.json`, affiche les modèles 3D servis par R2 (constante `MODELES`) et envoie les gestes au collecteur (constante `STATS`).
 - `404.html` : renvoie `/<id>` vers `/?id=<id>`.
 - `src/<id>/resto.json` : un restaurant par dossier, écrit par le pipeline et non à la main. Ids de 8 caractères parmi `abcdefghjkmnpqrstuvwxyz23456789`.
-- `.github/workflows` et `.github/scripts` : les agents GitHub Actions appelés par Make. `convertir.yml` (agent 2) transforme les .usdz en .glb compressés dans R2 ; `publier.yml` écrit le resto.json sur main et range les modèles de `import/` dans `<id>/`.
+- `.github/workflows` et `.github/scripts` : les agents GitHub Actions appelés par Make. `convertir.yml` (agent 2) transforme les .usdz en .glb compressés dans une tâche sans aucun secret, puis `envoyer.py` les vérifie et les range dans R2 depuis une autre tâche ; `publier.yml` écrit le resto.json sur main et range les modèles de `import/` dans `<id>/`.
 - `.assetsignore` : les fichiers jamais publiés sur le site. Tout nouveau fichier de travail à la racine doit y être ajouté.
 
 ## Commandes
